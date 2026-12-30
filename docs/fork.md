@@ -20,6 +20,20 @@ cleanly.
 - **Shadow.** The panel is `.titled`, because AppKit gives only titled windows the shadow Spotlight has.
   Its hidden title bar lies in the margin.
 
+## Building and installing it
+
+```sh
+./Scripts/build-fork.sh             # -> build/DerivedData/Build/Products/Release/Tinycast.app
+./Scripts/build-fork.sh --install   # also replaces /Applications/Tinycast.app
+```
+
+It needs the [self-signed identity](signing.md#1-create-the-tinycast-self-signed-identity-once). The
+bundle ID `dev.hareki.tinycast` keeps settings, history, Keychain items and privacy grants apart from
+the official app. It also turns the updater off, since `ReleaseChannel` knows only upstream's IDs.
+
+Both apps install to the same path, so remove the official one first. If it came from Homebrew, run
+`brew uninstall tinycast` before installing the fork: afterwards, that command deletes the fork.
+
 ## Moving to a new upstream release
 
 Each upstream release gets its own branch here, named after it, such as `0.23.0`.
