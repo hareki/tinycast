@@ -6,7 +6,7 @@ import SwiftUI
 @MainActor
 final class PaletteWindowController: NSObject, NSWindowDelegate {
     private unowned let core: AppCore
-    private var panel: PalettePanel?
+    private var panel: SpotlightPalettePanel?
     private(set) var previousApp: NSRunningApplication?
     /// Our key window at summon time, so hiding hands focus back to Settings, not a stale app.
     private(set) weak var previousOwnWindow: NSWindow?
@@ -50,13 +50,13 @@ final class PaletteWindowController: NSObject, NSWindowDelegate {
         }
     }
 
-    var isVisible: Bool { panel?.isVisible ?? false }
+    var isVisible: Bool { panel?.isPresented ?? false }
 
     /// Where the panel sits in screen coordinates, so an overlay drawn under it can avoid it.
-    var visibleFrame: CGRect? { panel.flatMap { $0.isVisible ? $0.frame : nil } }
+    var visibleFrame: CGRect? { panel.flatMap { $0.isPresented ? $0.surfaceFrame : nil } }
 
     /// The palette's own view, for AppKit UI that must be anchored to it rather than drawn.
-    var anchorView: NSView? { panel?.isVisible == true ? panel?.contentView : nil }
+    var anchorView: NSView? { panel?.isPresented == true ? panel?.surfaceView : nil }
 
     func show() {
         Signposts.interval("PaletteWindowController.show") {
@@ -92,7 +92,7 @@ final class PaletteWindowController: NSObject, NSWindowDelegate {
             panel.orderFrontRegardless()
             // A never-activated login item can drop the first key request, so re-assert.
             DispatchQueue.main.async { [weak panel] in
-                guard let panel, panel.isVisible, !panel.isKeyWindow else { return }
+                guard let panel, panel.isPresented, !panel.isKeyWindow else { return }
                 panel.makeKeyAndOrderFront(nil)
             }
         }
@@ -406,10 +406,10 @@ final class PaletteWindowController: NSObject, NSWindowDelegate {
 
     // MARK: - Private
 
-    private func ensurePanel() -> PalettePanel {
+    private func ensurePanel() -> SpotlightPalettePanel {
         if let panel { return panel }
         let root = RootPaletteView().paletteEnvironment(core)
-        let panel = PalettePanel(rootView: root)
+        let panel = SpotlightPalettePanel(rootView: root)
         panel.delegate = self
         panel.paletteState = core.palette
         // The switch is scoped to the palette's own editing context, never applied globally.
@@ -535,7 +535,8 @@ final class PaletteWindowController: NSObject, NSWindowDelegate {
         guard let anchor = resolveAnchor() else { return }
         let size = metrics.size
         let height = collapsed ? size.compactHeight : size.panelHeight
-        renderingOutset = collapsed ? Theme.Size.paletteGlassOutset : 0
+        renderingOutset = SpotlightPalettePanel.margin + (collapsed ? Theme.Size.paletteGlassOutset : 0)
+        self.panel?.stretch = collapsed ? .bar : .sheet
         let frame = PalettePlacement.frame(
             at: anchor, size: CGSize(width: size.panelWidth, height: height), outset: renderingOutset)
         panel.setFrame(frame, display: true)

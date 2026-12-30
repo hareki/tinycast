@@ -1,7 +1,8 @@
 # Tinycast documentation
 
 Start with [`AGENTS.md`](../AGENTS.md) at the repo root. It is the short version, and it links here for
-anything that needs more than a line.
+anything that needs more than a line. This checkout is a fork: [fork.md](fork.md) says what it changes
+and how to move it to a new upstream release.
 
 Each document below has one job and one trigger: the change that obliges you to edit it. A document that
 contradicts the code is a defect, so fix it in the commit that made it wrong.
