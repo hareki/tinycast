@@ -83,7 +83,7 @@ struct ChatHistoryScreen: PaletteScreen {
                     }
                 )
                 .frame(width: metrics.size.clipboardListWidth)
-                Rectangle().fill(Theme.Colors.separator).frame(width: Theme.Size.hairline)
+                PaneDivider()
                 ChatHistoryPreview(
                     history: history, chat: chat, settings: coordinator.aiSettings,
                     conversationID: selected?.id)

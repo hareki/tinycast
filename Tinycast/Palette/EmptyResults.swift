@@ -1,21 +1,22 @@
 import SwiftUI
 
 struct EmptyResults<Icon: View>: View {
+    @Environment(\.metrics) private var metrics
     let text: String
     var detail: String?
     @ViewBuilder let icon: Icon
 
     var body: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: metrics.spacing.md) {
             icon.font(.largeTitle)
                 .symbolRenderingMode(.hierarchical).foregroundStyle(.tertiary)
+                .padding(.bottom, metrics.scaled(24) - metrics.spacing.md)
             Text(text).foregroundStyle(.secondary)
             if let detail {
                 Text(detail)
-                    .font(.callout)
                     .foregroundStyle(.tertiary)
                     .multilineTextAlignment(.center)
-                    .frame(maxWidth: 360)
+                    .frame(maxWidth: metrics.scaled(470))
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

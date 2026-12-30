@@ -142,6 +142,7 @@ struct ClipboardScreen: PaletteScreen {
             HStack(spacing: 0) {
                 ClipboardList(
                     results: rows,
+                    query: vm.query,
                     selectedID: selected?.id,
                     scroll: scroll,
                     onSelect: { item in vm.selection = rows.firstIndex(of: item) ?? 0 },
@@ -154,9 +155,7 @@ struct ClipboardScreen: PaletteScreen {
                     onDropped: { core.paletteCoordinator.dragLanded() }
                 )
                 .frame(width: metrics.size.clipboardListWidth)
-                Rectangle()
-                    .fill(Theme.Colors.separator)
-                    .frame(width: 1)
+                PaneDivider()
                 ClipboardPreview(item: selected)
             }
         }

@@ -127,18 +127,12 @@ struct SnippetPreview: View {
 
     var body: some View {
         if let record {
-            VStack(alignment: .leading, spacing: 0) {
+            DetailsPane(id: record.id) {
                 // The raw template: expanding here would read the clipboard on every arrow key.
-                ScrollView {
-                    Text(record.snippet.text)
-                        .font(.system(.subheadline, design: .monospaced))
-                        .textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .topLeading)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                DetailsText(text: record.snippet.text).id(record.id)
+            } facts: {
                 SnippetInfoSection(record: record)
             }
-            .padding(.horizontal, 12)
         } else {
             Color.clear
         }
@@ -147,15 +141,8 @@ struct SnippetPreview: View {
 
 /// The "Information" block; everything in it is already in memory, so nothing is gathered off-main.
 private struct SnippetInfoSection: View {
-    @Environment(\.metrics) private var metrics
     @Environment(HotKeyManager.self) private var hotKeys
     let record: StoredSnippet
-
-    private struct InfoRow: Identifiable {
-        let label: String
-        let value: String
-        var id: String { label }
-    }
 
     private var rows: [InfoRow] {
         var rows = [InfoRow(label: String(localized: "Name"), value: record.snippet.name)]
@@ -175,24 +162,6 @@ private struct SnippetInfoSection: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: metrics.spacing.sm) {
-            Text("Information")
-                .font(metrics.typography.sectionHeader)
-                .foregroundStyle(.secondary)
-            VStack(spacing: 0) {
-                let rows = self.rows
-                ForEach(rows) { row in
-                    if row.id != rows.first?.id { Divider() }
-                    HStack(spacing: metrics.spacing.sm) {
-                        Text(row.label).foregroundStyle(.secondary)
-                        Spacer(minLength: metrics.spacing.lg)
-                        Text(row.value).lineLimit(1).truncationMode(.middle)
-                    }
-                    .font(metrics.typography.keyCap)
-                    .padding(.vertical, metrics.spacing.xs)
-                }
-            }
-        }
-        .padding(.vertical, metrics.spacing.md)
+        InfoSection(rows: rows)
     }
 }

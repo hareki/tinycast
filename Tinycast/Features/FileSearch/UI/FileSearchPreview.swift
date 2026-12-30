@@ -3,22 +3,15 @@ import SwiftUI
 
 struct FileSearchPreview: View {
 
-    @Environment(\.metrics) private var metrics
     let result: FileSearchResult?
 
     var body: some View {
         if let result {
-            VStack(alignment: .leading, spacing: 0) {
-                // Sized before the block below it, which then scrolls in whatever is left.
+            DetailsPane(id: result.id) {
                 FileSearchPreviewStage(result: result)
-                    .aspectRatio(Theme.Size.previewAspectRatio, contentMode: .fit)
-                    .frame(maxWidth: .infinity)
-                    .layoutPriority(1)
-                ScrollView {
-                    FileSearchInfoSection(result: result)
-                }
+            } facts: {
+                FileSearchInfoSection(result: result)
             }
-            .padding(.horizontal, metrics.spacing.xl)
         } else {
             Color.clear
         }
@@ -33,13 +26,14 @@ private struct FileSearchPreviewStage: View {
     let result: FileSearchResult
 
     private var card: RoundedRectangle {
-        RoundedRectangle(cornerRadius: metrics.radius.card, style: .continuous)
+        RoundedRectangle(cornerRadius: metrics.radius.formField, style: .continuous)
     }
 
     var body: some View {
         stage
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .padding(.top, metrics.spacing.xl)
+            .padding(.top, metrics.spacing.xs)
+            .padding(.horizontal, metrics.scaled(16))
     }
 
     /// Unmounting is the teardown: an ordered-out panel keeps its tree.
@@ -62,7 +56,6 @@ private struct FileSearchPreviewStage: View {
 /// The "Information" block; every disk read is gathered once, off the main actor.
 private struct FileSearchInfoSection: View {
 
-    @Environment(\.metrics) private var metrics
     let result: FileSearchResult
     @State private var details = Details()
 
@@ -71,12 +64,6 @@ private struct FileSearchInfoSection: View {
         var bytes: Int?
         var created: Date?
         var modified: Date?
-    }
-
-    private struct InfoRow: Identifiable {
-        let label: String
-        let value: String
-        var id: String { label }
     }
 
     /// Relative day plus the time; shared, `DateFormatter` being expensive to build.
@@ -89,26 +76,8 @@ private struct FileSearchInfoSection: View {
     }()
 
     var body: some View {
-        VStack(alignment: .leading, spacing: metrics.spacing.sm) {
-            Text("Information")
-                .font(metrics.typography.sectionHeader)
-                .foregroundStyle(.secondary)
-            VStack(spacing: 0) {
-                let rows = self.rows
-                ForEach(rows) { row in
-                    if row.id != rows.first?.id { Divider() }
-                    HStack(spacing: metrics.spacing.sm) {
-                        Text(row.label).foregroundStyle(.secondary)
-                        Spacer(minLength: metrics.spacing.lg)
-                        Text(row.value).lineLimit(1).truncationMode(.middle)
-                    }
-                    .font(metrics.typography.keyCap)
-                    .padding(.vertical, metrics.spacing.xs)
-                }
-            }
-        }
-        .padding(.vertical, metrics.spacing.md)
-        .task(id: result.id) { await loadDetails() }
+        InfoSection(rows: rows)
+            .task(id: result.id) { await loadDetails() }
     }
 
     private var rows: [InfoRow] {

@@ -207,7 +207,7 @@ private struct EmojiSectionHeader: View {
         }
         .font(metrics.typography.sectionHeader)
         .padding(.top, isFirst ? metrics.spacing.xs : metrics.spacing.emojiSectionSpacing)
-        .padding(.bottom, metrics.spacing.md)
+        .padding(.bottom, metrics.spacing.sm)
     }
 }
 
@@ -241,7 +241,7 @@ private struct EmojiGridRowView: View {
                         glyph: row[column].display(tone: tone),
                         selected: row.start + column == selection,
                         hovered: column == hoveredColumn,
-                        size: cellSize
+                        size: cellSize, columns: columns.rawValue
                     )
                 } else {
                     // Empty trailing slots keep a partial last row aligned with the full rows.
@@ -264,19 +264,14 @@ private struct EmojiCell: View {
     let selected: Bool
     let hovered: Bool
     let size: CGFloat
+    let columns: Int
 
-    private var fill: Color {
-        if selected { return Theme.Colors.selection }
-        if hovered { return Theme.Colors.rowHover }
-        return Theme.Colors.emojiCell
-    }
-
-    private var glyphSize: CGFloat { min(max(size * 0.48, 30), 52) }
+    private var glyphSize: CGFloat { size - 2 * CGFloat(36 - 2 * columns) - 2 }
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: metrics.radius.emojiCell, style: .continuous)
         return ZStack {
-            shape.fill(fill)
+            shape.fill(Theme.Colors.emojiCell)
             if selected {
                 // A blurred duplicate keeps every colour in the glyph instead of inventing a tint.
                 selectedHalo

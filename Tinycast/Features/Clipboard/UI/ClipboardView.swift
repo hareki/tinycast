@@ -5,6 +5,7 @@ struct ClipboardList: View {
 
     @Environment(\.metrics) private var metrics
     let results: [ClipboardItem]
+    let query: String
     let selectedID: ClipboardItem.ID?
     /// Changes only when the list should scroll, so mouse selection never yanks it.
     let scroll: ScrollIntent
@@ -61,7 +62,7 @@ struct ClipboardList: View {
                             SectionHeader(title: title, isFirst: row.id == rows.first?.id)
                         case .item(let item, let slot):
                             ClipboardRow(
-                                item: item, selected: item.id == selectedID,
+                                item: item, query: query, selected: item.id == selectedID,
                                 imageURL: store.imageURL(for: item),
                                 ownsImage: store.ownsImage(of: item), slot: slot
                             )
@@ -83,7 +84,6 @@ struct ClipboardList: View {
                 }
                 .padding(.horizontal, metrics.spacing.md)
                 .padding(.top, metrics.spacing.xs)
-                .padding(.bottom, metrics.spacing.md)
                 .hideNativeScrollers()
                 .scrollOriginAnchor()
             }
@@ -128,12 +128,14 @@ private struct ClipboardRow: View {
 
     @Environment(\.metrics) private var metrics
     let item: ClipboardItem
+    let query: String
     let selected: Bool
     let imageURL: URL?
     let ownsImage: Bool
     /// This row's ⌘-digit, or nil when it is not among the first ten visible pins.
     let slot: Character?
     @State private var hovered = false
+    @State private var pixelSize: CGSize?
 
     /// Selection wins over hover when a row is both; otherwise hover shows its fainter layer.
     private var fill: Color {
@@ -144,15 +146,18 @@ private struct ClipboardRow: View {
 
     var body: some View {
         IconCache.observeStyle()
-        return HStack(spacing: metrics.spacing.lg) {
+        return HStack(spacing: metrics.spacing.xl) {
             thumbnail(item.colorValue)
-                .frame(width: metrics.size.resultRowIcon, height: metrics.size.resultRowIcon)
-            Text(previewText)
-                .font(metrics.typography.menuRow)
-                .lineLimit(1)
-                .truncationMode(.tail)
-            Spacer(minLength: 0)
-            SlotChordReveal(slot: slot)
+                .frame(width: artworkSize, height: metrics.size.resultRowIcon)
+            // No spacing: an empty slot would otherwise cut every title short.
+            HStack(spacing: 0) {
+                Text(title)
+                    .font(metrics.typography.menuRow)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                SlotChordReveal(slot: slot)
+            }
         }
         .padding(.horizontal, metrics.spacing.md)
         .padding(.vertical, metrics.spacing.sm)
@@ -161,15 +166,33 @@ private struct ClipboardRow: View {
                 .fill(fill)
         )
         .armedHover($hovered)
+        .task(id: imageURL) {
+            guard let imageURL else { return }
+            pixelSize = await Task.detached { ImageThumbnail.pixelSize(of: imageURL) }.value
+        }
+    }
+
+    /// The words searched for are marked, wherever they are.
+    private var title: AttributedString {
+        var title = AttributedString(previewText)
+        for word in query.split(whereSeparator: \.isWhitespace) {
+            var start = title.startIndex
+            while let match = title[start...].range(of: word, options: .caseInsensitive) {
+                title[match].backgroundColor = Theme.Colors.searchHighlight
+                start = match.upperBound
+            }
+        }
+        return title
     }
 
     private var previewText: String {
         switch item.kind {
-        // Cap before trimming: never walk a multi-MB clipboard string per row.
+        // Cap before splitting: never walk a multi-MB clipboard string per row.
         case .text:
-            return String((item.text ?? "").prefix(200)).trimmingCharacters(
-                in: .whitespacesAndNewlines)
-        case .image: return String(localized: "Image")
+            return (item.text ?? "").prefix(200).split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        case .image:
+            let size = pixelSize.map { " (\(Int($0.width))x\(Int($0.height)))" } ?? ""
+            return String(localized: "Image") + size
         case .file:
             return item.filePath.map {
                 URL(filePath: $0, directoryHint: .inferFromPath).lastPathComponent
@@ -186,7 +209,7 @@ private struct ClipboardRow: View {
                 ColorSwatch(color: color)
                     .frame(width: artworkSize, height: artworkSize)
             } else {
-                Image(nsImage: IconCache.symbolIcon(named: "doc.text")).resizable()
+                symbol(textSymbol)
             }
         case .image:
             AsyncThumbnail(url: imageURL, maxPixel: 64, source: .image(derived: ownsImage)) { image in
@@ -197,7 +220,7 @@ private struct ClipboardRow: View {
                     .clipShape(
                         RoundedRectangle(cornerRadius: metrics.radius.thumbnail, style: .continuous))
             } placeholder: {
-                Image(nsImage: IconCache.symbolIcon(named: "photo")).resizable()
+                symbol("photo")
             }
         case .file:
             AsyncThumbnail(url: fileURL, maxPixel: 64, source: .file) { image in
@@ -208,8 +231,22 @@ private struct ClipboardRow: View {
                     .clipShape(
                         RoundedRectangle(cornerRadius: metrics.radius.thumbnail, style: .continuous))
             } placeholder: {
-                Image(nsImage: IconCache.symbolIcon(named: fileKind.systemImage)).resizable()
+                symbol(fileKind.systemImage)
             }
+        }
+    }
+
+    /// Enlarged by the margin its bitmap carries, so that the tile itself has the artwork's size.
+    private func symbol(_ name: String) -> some View {
+        let side = artworkSize / IconCache.appIconBody
+        return Image(nsImage: IconCache.symbolIcon(named: name)).resizable().frame(width: side, height: side)
+    }
+
+    private var textSymbol: String {
+        switch item.textForm {
+        case .link: "link"
+        case .email: "at"
+        default: "doc"
         }
     }
 
@@ -222,19 +259,24 @@ private struct ClipboardRow: View {
         item.filePath.map { ClipboardFileKind.of(path: $0) } ?? .other
     }
 
-    private var artworkSize: CGFloat { metrics.size.resultRowIcon * IconCache.appIconExtent }
+    private var artworkSize: CGFloat { metrics.size.headerIconSlot }
 }
 
 /// ImageIO for a blob we hold; QuickLook for a referenced file, which may be any type.
-private enum ThumbnailSource {
+enum ThumbnailSource {
     /// `derived` only for a blob we hold, so no copy is ever written beside someone else's file.
     case image(derived: Bool)
     case file
+    /// A referenced picture at its own size, or QuickLook's where ImageIO can't read it, as with SVG.
+    case picture
 
     func cached(_ url: URL, maxPixel: CGFloat) -> NSImage? {
         switch self {
         case .image: return ImageThumbnail.cached(url, maxPixel: maxPixel)
         case .file: return FilePreviewThumbnail.cached(url, maxPixel: maxPixel)
+        case .picture:
+            return ImageThumbnail.cached(url, maxPixel: maxPixel)
+                ?? FilePreviewThumbnail.cached(url, maxPixel: maxPixel)
         }
     }
 
@@ -244,6 +286,10 @@ private enum ThumbnailSource {
             return await ImageThumbnail.loadAsync(
                 url, maxPixel: maxPixel, copyingWith: derived ? HelperExecutable.clipboard : nil)
         case .file: return await FilePreviewThumbnail.loadAsync(url, maxPixel: maxPixel)
+        case .picture:
+            if let image = await ImageThumbnail.loadAsync(url, maxPixel: maxPixel) { return image }
+            guard !Task.isCancelled else { return nil }
+            return await FilePreviewThumbnail.loadAsync(url, maxPixel: maxPixel)
         }
     }
 }
@@ -277,25 +323,25 @@ private struct AsyncThumbnail<Content: View, Placeholder: View>: View {
                 return
             }
             image = nil  // show the placeholder while a new image decodes
-            image = await source.loadAsync(url, maxPixel: maxPixel)
+            let loaded = await source.loadAsync(url, maxPixel: maxPixel)
+            guard !Task.isCancelled else { return }
+            image = loaded
         }
     }
 }
 
 struct ClipboardPreview: View {
 
-    @Environment(\.metrics) private var metrics
     let item: ClipboardItem?
     @Environment(ClipboardStore.self) private var store
 
     var body: some View {
         if let item {
-            VStack(alignment: .leading, spacing: 0) {
+            DetailsPane(id: item.id) {
                 content(for: item)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            } facts: {
                 ClipboardInfoSection(item: item, imageURL: store.imageURL(for: item))
             }
-            .padding(.horizontal, 12)
         } else {
             Color.clear
         }
@@ -308,41 +354,41 @@ struct ClipboardPreview: View {
             if let color = item.colorValue {
                 ColorPreview(color: color, text: item.text ?? "")
             } else {
-                ScrollView {
-                    Text(item.text ?? "")
-                        .font(.system(.subheadline, design: .monospaced))
-                        .textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .topLeading)
-                }
+                DetailsText(text: item.text ?? "").id(item.id)
             }
         case .image:
-            AsyncThumbnail(
-                url: store.imageURL(for: item), maxPixel: metrics.size.clipboardPreviewPixel,
-                source: .image(derived: store.ownsImage(of: item))
-            ) { image in
-                image
-                    .resizable()
-                    .scaledToFit()
-                    .clipShape(
-                        RoundedRectangle(cornerRadius: metrics.radius.card, style: .continuous)
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: metrics.radius.card, style: .continuous)
-                            .strokeBorder(Theme.Colors.cardStroke, lineWidth: 1)
-                    )
-            } placeholder: {
-                Image(systemName: "photo").font(.system(.largeTitle))
-                    .symbolRenderingMode(.hierarchical).foregroundStyle(.tertiary)
-            }
+            ImagePreviewStage(
+                url: store.imageURL(for: item), source: .image(derived: store.ownsImage(of: item)))
         case .file:
             if let path = item.filePath { FilePreviewStage(path: path) }
         }
     }
 }
 
+/// A picture at its own size, or scaled down to fit, but never enlarged.
+struct ImagePreviewStage: View {
+    @Environment(\.metrics) private var metrics
+    let url: URL?
+    let source: ThumbnailSource
+
+    var body: some View {
+        AsyncThumbnail(url: url, maxPixel: metrics.size.clipboardPreviewPixel, source: source) { image in
+            ViewThatFits {
+                image
+                image.resizable().scaledToFit()
+            }
+            .clipShape(RoundedRectangle(cornerRadius: metrics.radius.formField, style: .continuous))
+        } placeholder: {
+            Color.clear
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding(.top, metrics.spacing.xs)
+        .padding(.horizontal, metrics.scaled(16))
+    }
+}
+
 /// The "Information" block; disk-touching details are gathered off the main actor.
 private struct ClipboardInfoSection: View {
-    @Environment(\.metrics) private var metrics
     let item: ClipboardItem
     let imageURL: URL?
 
@@ -356,13 +402,6 @@ private struct ClipboardInfoSection: View {
         var typeName: String?
     }
 
-    private struct InfoRow: Identifiable {
-        let label: String
-        let value: String
-        var icon: NSImage?
-        var id: String { label }
-    }
-
     /// Relative day plus exact time; shared, `DateFormatter` being expensive to build.
     @MainActor private static let copiedFormatter: DateFormatter = {
         let formatter = DateFormatter()
@@ -373,31 +412,15 @@ private struct ClipboardInfoSection: View {
     }()
 
     var body: some View {
-        VStack(alignment: .leading, spacing: metrics.spacing.sm) {
-            Text("Information")
-                .font(metrics.typography.sectionHeader)
-                .foregroundStyle(.secondary)
-            VStack(spacing: 0) {
-                let rows = self.rows
-                ForEach(rows) { row in
-                    if row.id != rows.first?.id { Divider() }
-                    HStack(spacing: metrics.spacing.sm) {
-                        Text(row.label).foregroundStyle(.secondary)
-                        Spacer(minLength: metrics.spacing.lg)
-                        if let icon = row.icon {
-                            Image(nsImage: icon)
-                                .resizable()
-                                .frame(width: 20, height: 20)
-                        }
-                        Text(row.value).lineLimit(1).truncationMode(.middle)
-                    }
-                    .font(.callout)
-                    .padding(.vertical, metrics.spacing.sm)
-                }
-            }
-        }
-        .padding(.top, metrics.spacing.xl)
-        .task(id: item.id) { await loadDetails() }
+        InfoSection(rows: rows)
+            .task(id: item.id) { await loadDetails() }
+    }
+
+    /// Empty until it is known, so that no row below it moves.
+    private var sizeRow: InfoRow {
+        InfoRow(
+            label: String(localized: "Size"),
+            value: details.fileBytes.map { Int64($0).formatted(.byteCount(style: .file)) } ?? "")
     }
 
     private var rows: [InfoRow] {
@@ -414,28 +437,20 @@ private struct ClipboardInfoSection: View {
                     value: isColor ? String(localized: "Color") : String(localized: "Text")))
             // A colour's own notations are the pane above; its length is not what you came for.
             if !isColor {
-                if let characters = details.characters {
-                    rows.append(
-                        InfoRow(label: String(localized: "Characters"), value: characters.formatted()))
-                }
-                if let words = details.words {
-                    rows.append(InfoRow(label: String(localized: "Words"), value: words.formatted()))
-                }
+                rows.append(
+                    InfoRow(
+                        label: String(localized: "Characters"),
+                        value: details.characters?.formatted() ?? ""))
+                rows.append(
+                    InfoRow(label: String(localized: "Words"), value: details.words?.formatted() ?? ""))
             }
         case .image:
             rows.append(InfoRow(label: String(localized: "Type"), value: String(localized: "Image")))
-            if let size = details.pixelSize {
-                rows.append(
-                    InfoRow(
-                        label: String(localized: "Dimensions"),
-                        value: "\(Int(size.width))×\(Int(size.height))"))
-            }
-            if let bytes = details.fileBytes {
-                rows.append(
-                    InfoRow(
-                        label: String(localized: "Size"),
-                        value: Int64(bytes).formatted(.byteCount(style: .file))))
-            }
+            rows.append(
+                InfoRow(
+                    label: String(localized: "Dimensions"),
+                    value: details.pixelSize.map { "\(Int($0.width))×\(Int($0.height))" } ?? ""))
+            rows.append(sizeRow)
         case .file:
             let path = item.filePath ?? ""
             rows.append(
@@ -446,12 +461,7 @@ private struct ClipboardInfoSection: View {
                 InfoRow(
                     label: String(localized: "Path"),
                     value: (path as NSString).abbreviatingWithTildeInPath))
-            if let bytes = details.fileBytes {
-                rows.append(
-                    InfoRow(
-                        label: String(localized: "Size"),
-                        value: Int64(bytes).formatted(.byteCount(style: .file))))
-            }
+            rows.append(sizeRow)
         }
         rows.append(
             InfoRow(

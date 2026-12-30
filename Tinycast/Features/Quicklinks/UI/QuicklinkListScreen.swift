@@ -103,7 +103,7 @@ struct QuicklinkListScreen: PaletteScreen {
                     }
                 )
                 .frame(width: metrics.size.clipboardListWidth)
-                Rectangle().fill(Theme.Colors.separator).frame(width: Theme.Size.hairline)
+                PaneDivider()
                 QuicklinkPreview(quicklink: selected)
             }
         }

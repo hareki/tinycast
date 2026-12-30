@@ -105,7 +105,7 @@ struct ExtensionScreenView: View {
                 ? AnyLayout(HStackLayout(spacing: 0)) : AnyLayout(VStackLayout(spacing: 0))
             layout {
                 rows.frame(
-                    width: sideBySide ? (geometry.size.width - divider) / 2 : nil,
+                    width: sideBySide ? metrics.size.clipboardListWidth : nil,
                     height: sideBySide ? nil : max(0, (geometry.size.height - divider) / 2))
                 Rectangle()
                     .fill(Theme.Colors.separator)
