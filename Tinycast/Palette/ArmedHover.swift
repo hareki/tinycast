@@ -9,7 +9,7 @@ private struct ArmedHover: ViewModifier {
             .onContinuousHover(coordinateSpace: .local) { phase in
                 switch phase {
                 case .active: hovered = palette.hoverHighlightArmed
-                case .ended: hovered = false
+                case .ended: withAnimation(.linear(duration: 0.07)) { hovered = false }
                 }
             }
             // Disarming under a still pointer fires no hover phase, so the drop clears the row.

@@ -5,7 +5,17 @@ private struct InterfaceMetricsScope: ViewModifier {
     let settings: AppSettings
 
     func body(content: Content) -> some View {
-        content.environment(\.metrics, settings.interfaceSize.metrics)
+        let metrics = settings.interfaceSize.metrics
+        content
+            .font(metrics.typography.rowTitle)
+            .tracking(0.1 * metrics.scale)
+            // The system's own levels are dimmer: 85, 55 and 25 percent.
+            .foregroundStyle(
+                Theme.Colors.textPrimary, Theme.Colors.textSecondary, Theme.Colors.textTertiary
+            )
+            // Three levels would otherwise spread over the layers of a symbol.
+            .symbolRenderingMode(.monochrome)
+            .environment(\.metrics, metrics)
     }
 }
 

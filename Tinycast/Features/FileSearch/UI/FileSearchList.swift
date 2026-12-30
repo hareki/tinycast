@@ -86,12 +86,12 @@ struct FileSearchRow: View {
         guard !showsLocation, result.isDirectory, !result.parentName.isEmpty else {
             return Text(result.name)
         }
-        let parent = Text(verbatim: "\(result.parentName)/").foregroundStyle(.secondary)
+        let parent = Text(verbatim: "\(result.parentName)/").foregroundStyle(Theme.Colors.textTertiary)
         return Text("\(parent)\(result.name)")
     }
 
     var body: some View {
-        HStack(spacing: metrics.spacing.lg) {
+        HStack(spacing: metrics.spacing.xl) {
             Group {
                 if let image {
                     Image(nsImage: image).resizable()
@@ -101,6 +101,7 @@ struct FileSearchRow: View {
                 }
             }
             .frame(width: metrics.size.resultRowIcon, height: metrics.size.resultRowIcon)
+            .padding(.horizontal, -metrics.spacing.xxs)
             label
                 .font(metrics.typography.rowTitle)
                 .lineLimit(1)

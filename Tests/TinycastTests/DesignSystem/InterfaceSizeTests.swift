@@ -226,7 +226,7 @@ extension DesignSystemSuite {
             let dialogButtonReduction = ((Theme.Size.menuButton - Theme.Size.dialogButtonHeight) * size.scale)
                 .rounded()
             #expect(abs(m.size.compactHeight - (m.size.headerHeight + m.size.headerPadding * 2)) < 0.001)
-            #expect(abs(m.size.menuRowHeight - (m.size.menuIcon + m.spacing.md * 2)) < 0.001)
+            #expect(abs(m.size.menuRowHeight - (m.size.menuIcon + m.spacing.lg * 2)) < 0.001)
             #expect(abs(m.size.dialogButtonHeight - (m.size.menuButton - dialogButtonReduction)) < 0.001)
         }
 

@@ -20,7 +20,7 @@ enum Theme {
         static let xxl: CGFloat = 20
         static let xxxl: CGFloat = 28
         /// Gap under a category header, shared by every palette list's `SectionHeader`.
-        static let sectionHeaderBottom: CGFloat = 4
+        static let sectionHeaderBottom: CGFloat = 6
         /// Clearance under the last message, so its actions row belongs to it, not to the footer.
         static let chatTranscriptBottom: CGFloat = 28
         /// A stream grows the transcript as the reader descends, so an exact-bottom test runs away.
@@ -38,14 +38,14 @@ enum Theme {
     enum Radius {
         static let panel: CGFloat = 26
         static let row: CGFloat = 10
-        static let formField: CGFloat = 10
+        static let formField: CGFloat = 12
         /// Emoji tiles are roomier than list rows, so their corners take one larger step.
         static let emojiCell: CGFloat = 12
         static let menu: CGFloat = 6
         static let menuRow: CGFloat = 10
         /// A header pop-up button; the footer's action pills stay capsules.
         static let barControl: CGFloat = 8
-        static let menuPanel: CGFloat = 16
+        static let menuPanel: CGFloat = 18
         static let dialogSymbol: CGFloat = 16
         /// The dialog and HUD surface, so a dialog reads as a sibling of the palette.
         static let dialog: CGFloat = 20
@@ -103,7 +103,7 @@ enum Theme {
         /// The narrowest a strip squeezes the search field to: the caret and a few characters.
         static let searchFieldMinWidth: CGFloat = 60
         /// Room above the search row, constant so typing never shifts the bar.
-        static let headerPadding: CGFloat = 10
+        static let headerPadding: CGFloat = 14
         static let compactHeight: CGFloat = headerHeight + headerPadding * 2
         /// Native glass contours and interaction effects draw outside their layout bounds.
         static let paletteGlassOutset: CGFloat = 4
@@ -154,7 +154,7 @@ enum Theme {
         static let dropHintDash: CGFloat = 6
         /// The uninstall list's leading checkbox / lock glyph.
         static let checkbox: CGFloat = 16
-        static let clipboardListWidth: CGFloat = 290
+        static let clipboardListWidth: CGFloat = 284
         /// Symmetric clearance between the emoji grid and both panel edges.
         static let emojiGridInset: CGFloat = 16
         /// An extension's one- and two-column grids would otherwise draw cells taller than the panel.
@@ -164,15 +164,15 @@ enum Theme {
         static let formMenuMinimumWidth: CGFloat = 200
         static let formMenuExtraRowsHeight: CGFloat = 20
         static let formFieldFocusStroke: CGFloat = 2
-        static let actionMenuWidth: CGFloat = 320
+        static let actionMenuWidth: CGFloat = 350
         /// The clipboard type filter's menu; `menuWidth` is far too wide for six short rows.
-        static let clipboardFilterMenuWidth: CGFloat = 200
+        static let clipboardFilterMenuWidth: CGFloat = 188
         static let fileSearchFilterMenuWidth: CGFloat = 200
         /// Fits "Shapes & Punctuation", the longest category title.
         static let emojiCategoryMenuWidth: CGFloat = 220
         /// Stated, not padded: the cap below counts rows, so a capped menu would land mid-row.
-        static let menuRowHeight: CGFloat = menuIcon + Spacing.md * 2
-        static let menuRowSpacing: CGFloat = 1
+        static let menuRowHeight: CGFloat = menuIcon + Spacing.lg * 2
+        static let menuRowSpacing: CGFloat = 0
         /// Stated, not measured: `viewportHeight` counts headers, so a capped menu lands on a row.
         static let menuSectionHeader: CGFloat = 16
         /// Five rows and half of the sixth, so a capped menu reads as scrollable, not clipped.
@@ -182,7 +182,7 @@ enum Theme {
             (menuVisibleRows * (menuRowHeight + menuRowSpacing)).rounded()
         }
         /// A menu row's glyph slot, sized so symbol and app-icon rows read the same.
-        static let menuIcon: CGFloat = 20
+        static let menuIcon: CGFloat = 16
         /// A brand mark inside the menu icon slot, sized to the optical weight of a symbol.
         static let menuBrandIcon: CGFloat = 14
         /// The same mark in a header bar button, matched to the callout symbol beside it.
@@ -309,7 +309,7 @@ enum Theme {
         /// Read-only volume bar geometry used by the HUD.
         static let volumeTrackHeight: CGFloat = 6
         /// Fixed slot for the level readout, sized to the widest string it ever holds.
-        static let volumeReadout: CGFloat = 38
+        static let volumeReadout: CGFloat = 42
         static let roomCardTitleBar: CGFloat = 40
         static let roomCardStroke: CGFloat = 2
         static let roomCardShadowRadius: CGFloat = 24
@@ -387,15 +387,15 @@ enum Theme {
     }
 
     enum Typography {
-        static let searchFieldSize: CGFloat = 20
+        static let searchFieldSize: CGFloat = 18
         /// `NSFont` is not `Sendable`, hence the isolation; every reader is a view anyway.
         @MainActor static let searchFieldNSFont = NSFont.systemFont(
             ofSize: searchFieldSize, weight: .regular)
         static let headerIconSize: CGFloat = 18
         static let headerIcon = Font.system(size: headerIconSize, weight: .medium)
         static let rowTitle = Font.body
-        static let rowTrailing = Font.callout
-        static let sectionHeader = Font.subheadline.weight(.medium)
+        static let rowTrailing = Font.body
+        static let sectionHeader = Font.subheadline
         /// A borderless panel's own title, which names the surface rather than a section inside it.
         static let panelTitle = Font.headline
         static let calcResult = Font.title
@@ -408,7 +408,7 @@ enum Theme {
         static let markdownHeading3 = Font.headline
         static let code = Font.system(.callout, design: .monospaced)
         static let inlineCode = Font.body.monospaced()
-        static let bar = Font.callout.weight(.medium)
+        static let bar = Font.callout
         /// A staged chat attachment's name beside the search text; the NSFont measures the chip.
         static let chip = Font.callout
         @MainActor static let chipNSFont = NSFont.preferredFont(forTextStyle: .callout)
@@ -610,7 +610,7 @@ enum Theme {
             adaptive(dark: .srgbInk(1, alpha: dark), light: .srgbInk(0, alpha: light))
         }
 
-        static let panelScrim = adaptive(dark: .srgbInk(0, alpha: 0.40), light: .srgbInk(1, alpha: 0.55))
+        static let panelScrim = adaptive(dark: .srgbInk(0, alpha: 0.40), light: .srgbInk(1, alpha: 0.40))
         static let dialogDimming = adaptive(
             dark: .srgbInk(0, alpha: 0.34), light: .srgbInk(0, alpha: 0.34))
         /// Find's marks, the Mac's own yellow: every match faint, the current one solid.
@@ -651,7 +651,7 @@ enum Theme {
         static let textPrimary = ramp(dark: 1.0, light: 1.0)
         static let textSecondary = ramp(dark: 0.60, light: 0.60)
         static let textTertiary = ramp(dark: 0.40, light: 0.42)
-        static let menuSymbol = ramp(dark: 0.70, light: 0.70)
+        static let menuSymbol = ramp(dark: 1.0, light: 1.0)
         static let noteText = ramp(dark: 0.90, light: 0.85)
         static let iconPlaceholder = ramp(dark: 0.06, light: 0.06)
         /// The Settings card: a faint surface whose border doubles as the row divider.
@@ -689,9 +689,9 @@ enum Theme {
         static let dropGuideArmed = Color.blue
         /// A dialog's standard default action; destructive defaults keep their semantic red.
         static let primaryAction = Color.blue
-        static let destructive = Color.red
-        static let success = Color.green
-        static let warning = Color.orange
+        static let destructive = adaptive(dark: rgb(0xFF6363), light: rgb(0xB12424))
+        static let success = adaptive(dark: rgb(0x59D499), light: rgb(0x006B4F))
+        static let warning = adaptive(dark: rgb(0xFF9217), light: rgb(0xC75D07))
         static let composerSend = ramp(dark: 0.92, light: 0.92)
         static let composerSendInk = adaptive(dark: .srgbInk(0, alpha: 0.85), light: .srgbInk(1, alpha: 1))
         /// The window's own page, for a card that must hide the transcript it floats over.

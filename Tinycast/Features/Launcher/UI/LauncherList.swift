@@ -323,13 +323,15 @@ private struct AppRow: View {
     }
 
     var body: some View {
-        HStack(spacing: metrics.spacing.lg) {
+        HStack(spacing: metrics.spacing.xl) {
             AppIconView(app: app, pointSize: metrics.size.resultRowIcon)
                 .frame(width: metrics.size.resultRowIcon, height: metrics.size.resultRowIcon)
+                // Lines the names up with the search text, which starts two points further left.
+                .padding(.horizontal, -metrics.spacing.xxs)
                 .overlay(alignment: .bottom) {
                     if running {
                         Circle()
-                            .fill(.secondary)
+                            .fill(.tertiary)
                             .frame(width: 3, height: 3)
                             .offset(y: 3)
                     }
@@ -354,12 +356,12 @@ private struct AppRow: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .padding(.horizontal, metrics.spacing.sm)
-                    .padding(.vertical, metrics.spacing.xxs)
+                    .frame(height: metrics.size.keyCap)
                     .background(
                         RoundedRectangle(cornerRadius: metrics.radius.menu, style: .continuous)
                             .fill(Theme.Colors.controlSurface))
             }
-            if let caps = shortcutCaps {
+            if selected, let caps = shortcutCaps {
                 HStack(spacing: metrics.spacing.xxs) {
                     ForEach(Array(caps.enumerated()), id: \.offset) { _, cap in
                         KeyCapChip(text: cap, style: .outline)

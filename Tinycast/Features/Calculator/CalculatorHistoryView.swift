@@ -123,12 +123,11 @@ private struct CalcHistoryRow: View {
             ResultRowSymbol(name: CommandID.calculatorHistory.sfSymbol)
             Text(format.localizedExpression(entry.expression))
                 .font(metrics.typography.rowTitle)
-                .foregroundStyle(.secondary)
                 .lineLimit(1)
                 .truncationMode(.tail)
             Spacer(minLength: metrics.spacing.xl)
             Text(format.localized(entry.result))
-                .font(metrics.typography.rowTitle.weight(.semibold))
+                .font(metrics.typography.rowTitle)
                 .lineLimit(1)
         }
         .padding(.horizontal, metrics.spacing.md)

@@ -7,7 +7,8 @@ struct InterfaceMetrics: Equatable, Sendable {
     let scale: CGFloat
 
     var spacing: Spacing { Spacing(scale: scale) }
-    var radius: Radius { Radius(scale: scale) }
+    /// Raycast keeps its corners at every size.
+    var radius: Radius { Radius(scale: 1) }
     var size: Size { Size(scale: scale) }
     var typography: Typography { Typography(scale: scale) }
 
@@ -73,7 +74,11 @@ struct InterfaceMetrics: Equatable, Sendable {
         var textAreaUnit: CGFloat { scaledPoints(Theme.Size.textAreaUnit, scale) }
         var barButtonHeight: CGFloat { scaledPoints(Theme.Size.barButtonHeight, scale) }
         var rowIcon: CGFloat { scaledPoints(Theme.Size.rowIcon, scale) }
-        var resultRowIcon: CGFloat { scaledPoints(Theme.Size.resultRowIcon, scale) }
+        /// Whatever the scaled padding leaves of a row, as Raycast scales a row in one piece.
+        var resultRowIcon: CGFloat {
+            let row = Theme.Size.resultRowIcon + Theme.Spacing.sm * 2
+            return scaledPoints(row, scale) - Spacing(scale: scale).sm * 2
+        }
         var colorDot: CGFloat { scaledPoints(Theme.Size.colorDot, scale) }
         var calendarBarWidth: CGFloat { scaledPoints(Theme.Size.calendarBarWidth, scale) }
         var calendarBarHeight: CGFloat { scaledPoints(Theme.Size.calendarBarHeight, scale) }
@@ -97,7 +102,7 @@ struct InterfaceMetrics: Equatable, Sendable {
         var menuRowSpacing: CGFloat { scaledPoints(Theme.Size.menuRowSpacing, scale) }
         var menuSectionHeader: CGFloat { scaledPoints(Theme.Size.menuSectionHeader, scale) }
         /// Derived like `Theme`'s, so the row cap still counts whole rows at every size.
-        var menuRowHeight: CGFloat { menuIcon + Spacing(scale: scale).md * 2 }
+        var menuRowHeight: CGFloat { menuIcon + Spacing(scale: scale).lg * 2 }
         var menuRowsMaxHeight: CGFloat {
             (Theme.Size.menuVisibleRows * (menuRowHeight + menuRowSpacing)).rounded()
         }
@@ -161,8 +166,8 @@ struct InterfaceMetrics: Equatable, Sendable {
         }
 
         var rowTitle: Font { font(Theme.Typography.rowTitle, .body) }
-        var rowTrailing: Font { font(Theme.Typography.rowTrailing, .callout) }
-        var sectionHeader: Font { font(Theme.Typography.sectionHeader, .subheadline, .medium) }
+        var rowTrailing: Font { font(Theme.Typography.rowTrailing, .body) }
+        var sectionHeader: Font { font(Theme.Typography.sectionHeader, .subheadline) }
         var panelTitle: Font { font(Theme.Typography.panelTitle, .headline) }
         var calcResult: Font { font(Theme.Typography.calcResult, .title1) }
         var keyCap: Font { font(Theme.Typography.keyCap, .caption1) }
@@ -177,7 +182,7 @@ struct InterfaceMetrics: Equatable, Sendable {
                 : .system(size: nsFont(.callout).pointSize, design: .monospaced)
         }
         var inlineCode: Font { font(Theme.Typography.inlineCode, .body).monospaced() }
-        var bar: Font { font(Theme.Typography.bar, .callout, .medium) }
+        var bar: Font { font(Theme.Typography.bar, .callout) }
         var chip: Font { font(Theme.Typography.chip, .callout) }
         @MainActor var chipNSFont: NSFont { scale == 1 ? Theme.Typography.chipNSFont : nsFont(.callout) }
         var disclosure: Font { font(Theme.Typography.disclosure, .caption1, .semibold) }

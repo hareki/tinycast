@@ -116,7 +116,7 @@ private struct QuicklinkRow: View {
                     .font(.system(size: 10))
                     .foregroundStyle(Theme.Colors.textTertiary)
             }
-            if let keycaps = hotKeys.binding(for: .quicklink(id: quicklink.id))?.keycaps {
+            if selected, let keycaps = hotKeys.binding(for: .quicklink(id: quicklink.id))?.keycaps {
                 HStack(spacing: metrics.spacing.xxs) {
                     ForEach(Array(keycaps.enumerated()), id: \.offset) { _, cap in
                         KeyCapChip(text: cap, style: .outline)

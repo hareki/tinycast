@@ -264,10 +264,10 @@ enum IconCache {
         let image = NSImage(size: NSSize(width: side, height: side), flipped: false) { _ in
             let inset = side * (1 - appIconBody) / 2
             let tile = NSRect(x: 0, y: 0, width: side, height: side).insetBy(dx: inset, dy: inset)
-            NSColor.srgbInk(plainInk, alpha: 0.09).setFill()
+            NSColor.srgbInk(plainInk, alpha: 0.10).setFill()
             appIconShape(in: tile).fill()
 
-            let ink = NSColor.srgbInk(plainInk, alpha: 0.85)
+            let ink = NSColor.srgbInk(plainInk, alpha: 1)
             // A symbol picks its glyph by the drawing appearance, which off-main isn't the surface's.
             NSAppearance(named: isDark ? .darkAqua : .aqua)?.performAsCurrentDrawingAppearance {
                 guard let symbol = glyph(named: name, ink: ink, isDark: isDark) else { return }
@@ -285,7 +285,7 @@ enum IconCache {
     }
 
     private static func glyph(named name: String, ink: NSColor, isDark: Bool) -> NSImage? {
-        let config = NSImage.SymbolConfiguration(pointSize: 21, weight: .medium)
+        let config = NSImage.SymbolConfiguration(pointSize: 23, weight: .medium)
             .applying(.init(paletteColors: [ink]))
         if let symbol = NSImage(
             systemSymbolName: SystemSymbolName.resolve(name, isDark: isDark),
@@ -295,8 +295,8 @@ enum IconCache {
             return symbol
         }
         guard let asset = NSImage(named: name) else { return nil }
-        // A 24pt box lands the asset's ink at the symbols' ~22pt optical height.
-        let assetSize = NSSize(width: 24, height: 24)
+        // A 26pt box lands the asset's ink at the symbols' ~24pt optical height.
+        let assetSize = NSSize(width: 26, height: 26)
         return NSImage(size: assetSize, flipped: false) { rect in
             asset.draw(in: rect)
             ink.set()

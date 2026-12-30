@@ -176,7 +176,9 @@ final class MenuPanelController {
             contentSize: size,
             parentFrame: (parent as? SpotlightPalettePanel)?.anchorFrame(for: corner) ?? parent.frame,
             visibleFrame: parent.screen?.visibleFrame ?? parent.frame, inset: inset,
-            headerExtent: metrics.size.headerPadding + metrics.size.headerHeight)
+            headerExtent: metrics.size.headerPadding
+                + (metrics.size.headerHeight + BarButtonChrome.rounded.height(metrics)) / 2 + Theme.Spacing.md
+        )
         let next = Placement(frame: frame, corner: corner)
         guard force || next != placement else { return }
         placement = next

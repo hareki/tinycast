@@ -105,7 +105,7 @@ private struct SnippetRow: View {
                     .foregroundStyle(Theme.Colors.textTertiary)
                     .lineLimit(1)
             }
-            if let keycaps = hotKeys.binding(for: .snippet(id: record.id))?.keycaps {
+            if selected, let keycaps = hotKeys.binding(for: .snippet(id: record.id))?.keycaps {
                 HStack(spacing: metrics.spacing.xxs) {
                     ForEach(Array(keycaps.enumerated()), id: \.offset) { _, cap in
                         KeyCapChip(text: cap, style: .outline)
