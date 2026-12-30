@@ -20,20 +20,38 @@ cleanly.
 - **Shadow.** The panel is `.titled`, because AppKit gives only titled windows the shadow Spotlight has.
   Its hidden title bar lies in the margin.
 
-## Moving to a new upstream release
-
-Each upstream release gets its own branch here, named after it, such as `0.23.0`.
+## Building and installing it
 
 ```sh
-git fetch --force https://github.com/abue-ammar/tinycast.git tag vOLD tag vNEW
-git switch -c NEW OLD
-git rebase --onto vNEW vOLD
-git push origin NEW NEW:refs/tags/vNEW
+./Scripts/build-fork.sh             # -> build/DerivedData/Build/Products/Release/Tinycast.app
+./Scripts/build-fork.sh --install   # also replaces /Applications/Tinycast.app, reopened if it was running
 ```
 
+It needs the [self-signed identity](signing.md#1-create-the-tinycast-self-signed-identity-once). The
+bundle ID `dev.hareki.tinycast` keeps settings, history, Keychain items and privacy grants apart from
+the official app. It also turns the updater off, since `ReleaseChannel` knows only upstream's IDs.
+
+Both apps install to the same path, so remove the official one first. If it came from Homebrew, run
+`brew uninstall tinycast` before installing the fork: afterwards, that command deletes the fork.
+
+## Moving to a new upstream release
+
+`main` is upstream's latest stable release with the fork's commits on top, and never upstream's `main`.
+Two functions in [hareki/dotfiles](https://github.com/hareki/dotfiles) keep it that way:
+
+- `sync-forks` rebases `main` onto a new release that isn't a prerelease, force-pushes it, and tags it on
+  GitHub under upstream's name, such as `v0.23.0`.
+- `build tinycast` then fetches upstream's tags and runs `build-fork.sh --install`.
+
+If the rebase conflicts, `sync-forks` leaves it started in the clone. Finish it there and run
+`git push --force-with-lease`. The next `sync-forks` adds the tag.
+
 The fork's tags on GitHub have upstream's names but point at the fork's commits. Local tags have to be
-upstream's for the rebase to work, which is what `--force` is for, and why the last line creates the
-fork's tag only on GitHub.
+upstream's, since `build-fork.sh` reads the version from them:
+
+```sh
+git fetch --force upstream 'refs/tags/v*:refs/tags/v*'
+```
 
 New files cannot conflict. In the files that can, keep upstream's code and put the fork's values back in:
 
