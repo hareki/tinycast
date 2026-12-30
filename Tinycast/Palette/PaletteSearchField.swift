@@ -37,6 +37,7 @@ struct PaletteSearchField: View {
             field.isBordered = false
             field.drawsBackground = false
             field.focusRingType = .none
+            field.textColor = NSColor(Theme.Colors.textPrimary)
             // AppKit tracks the I-beam across the editor's entire visible rect.
             field.clipsToBounds = true
             // Keep pasted line breaks intact until PaletteState joins them.

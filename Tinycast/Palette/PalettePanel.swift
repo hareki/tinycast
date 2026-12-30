@@ -62,6 +62,7 @@ class PalettePanel: NSPanel, AnimatedPanel {
         if let view = responder as? NSView, view.refusesKeyboardFocus { return false }
         guard super.makeFirstResponder(responder) else { return false }
         fieldEditor?.insertionPointColor = Self.caretColor
+        fieldEditor?.selectedTextAttributes = [.backgroundColor: NSColor(Theme.Colors.border)]
         trackComposition()
         if let context = fieldEditorContext { onFieldEditorFocused?(context) }
         return true

@@ -358,11 +358,7 @@ struct RootPaletteView: View {
                 )
                 // The window's frame is the size source, so the glass and clip stay matched.
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                .background(isCollapsed ? .clear : Theme.Colors.panelScrim)
-                // Square, as rounded glass feathers its edge; the clip alone cuts a crisp corner.
-                .background {
-                    Color.clear.glassEffect(isCollapsed ? .identity : .regular, in: Rectangle())
-                }
+                .background { if !isCollapsed { PaletteMaterial() } }
                 .overlay {
                     Theme.Colors.dialogDimming
                         .opacity(core.isDimmingPaletteForDialog && !isCollapsed ? 1 : 0)
@@ -817,9 +813,9 @@ struct RootPaletteView: View {
                 HeaderBackButton(help: backHelp, action: goBack)
             } else {
                 Image(systemName: vm.mode.systemImage)
-                    .font(metrics.typography.headerIcon)
+                    .font(.system(size: metrics.scaled(20), weight: .medium))
                     .symbolRenderingMode(.hierarchical)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.tertiary)
                     .frame(width: metrics.size.headerIconSlot)
                     .windowDraggable(settings.paletteDraggable, onBegan: beginDrag, onEnded: endDrag)
             }
@@ -838,13 +834,13 @@ struct RootPaletteView: View {
                 quickAITabHint
             }
             if !isCollapsed, vm.mode == .clipboard {
-                headerGutter(width: metrics.spacing.md)
+                headerGutter(width: metrics.spacing.xl)
                 ClipboardFilterButton(
                     filter: vm.clipboardFilter, isOpen: openMenu == .clipboardFilter,
                     action: toggleClipboardFilter)
             }
             if !isCollapsed, vm.mode == .fileSearch {
-                headerGutter(width: metrics.spacing.md)
+                headerGutter(width: metrics.spacing.xl)
                 HeaderMenuButton(
                     title: vm.fileSearchFilter.title, systemImage: vm.fileSearchFilter.systemImage,
                     isOpen: openMenu == .fileSearchFilter,
@@ -852,7 +848,7 @@ struct RootPaletteView: View {
                     action: toggleFileSearchFilter)
             }
             if !isCollapsed, vm.mode == .emoji {
-                headerGutter(width: metrics.spacing.md)
+                headerGutter(width: metrics.spacing.xl)
                 HeaderMenuButton(
                     title: vm.emojiCategoryFilter.title,
                     systemImage: vm.emojiCategoryFilter.systemImage,
@@ -861,7 +857,7 @@ struct RootPaletteView: View {
                     action: toggleEmojiCategory)
             }
             if !isCollapsed, vm.mode == .dictionary, dictionary.hasThesaurus {
-                headerGutter(width: metrics.spacing.md)
+                headerGutter(width: metrics.spacing.xl)
                 HeaderMenuButton(
                     title: dictionary.scope.title, systemImage: dictionary.scope.systemImage,
                     isOpen: openMenu == .dictionaryScope,
@@ -872,14 +868,14 @@ struct RootPaletteView: View {
                 extensionFilterButton
             }
             if !isCollapsed, vm.mode == .ai {
-                headerGutter(width: metrics.spacing.md)
+                headerGutter(width: metrics.spacing.xl)
                 AIModelButton(
                     title: core.aiChatCoordinator.selectedModelTitle(for: quickAI),
                     icon: core.aiChatCoordinator.selectedModelIcon(for: quickAI),
                     isOpen: openMenu == .aiModel,
                     action: toggleAIModel)
                 if !core.aiChatCoordinator.reasoningEfforts(for: quickAI).isEmpty {
-                    headerGutter(width: metrics.spacing.md)
+                    headerGutter(width: metrics.spacing.xl)
                     AIReasoningButton(
                         title: core.aiChatCoordinator.selectedReasoningTitle(for: quickAI),
                         isOpen: openMenu == .aiReasoning,
@@ -893,7 +889,7 @@ struct RootPaletteView: View {
         // Identical metrics in both states, so typing can't move the search bar.
         .frame(height: metrics.size.headerHeight)
         .padding(.top, metrics.size.headerPadding)
-        .padding(.bottom, isCollapsed ? metrics.size.headerPadding : 0)
+        .padding(.bottom, isCollapsed ? metrics.size.headerPadding : metrics.spacing.lg)
         .frame(maxWidth: .infinity)
     }
 
@@ -907,11 +903,11 @@ struct RootPaletteView: View {
     /// Nothing else advertises Tab, so the launcher says where it goes.
     private var quickAITabHint: some View {
         BarButton(chrome: .rounded, action: cycleMode) {
-            HStack(spacing: metrics.spacing.sm) {
+            HStack(spacing: metrics.spacing.md) {
                 Text("Quick AI")
-                    .font(metrics.typography.bar)
-                    .foregroundStyle(Theme.Colors.textSecondary)
-                KeyCapChip(text: "⇥", style: .outline)
+                    .font(metrics.typography.rowTitle)
+                    .foregroundStyle(Theme.Colors.textTertiary)
+                KeyCapChip(text: "⇥", style: .outline, scale: .medium)
                     .accessibilityHidden(true)
             }
         }
@@ -1023,13 +1019,14 @@ struct RootPaletteView: View {
         pillLabel: String?, formPrimaryShortcut: Bool, primaryActionEnabled: Bool,
         destructivePrimary: Bool, showActions: Bool
     ) -> some View {
-        HStack(spacing: 2) {
+        HStack(spacing: 0) {
             if let pillLabel {
                 BarButton(action: activateSelection) {
-                    HStack(spacing: metrics.spacing.sm) {
+                    HStack(spacing: metrics.spacing.xs * 2) {
                         Text(pillLabel)
                             .font(metrics.typography.bar)
-                            .foregroundStyle(destructivePrimary ? Theme.Colors.destructive : .primary)
+                            .foregroundStyle(
+                                destructivePrimary ? Theme.Colors.destructive : Theme.Colors.textPrimary)
                         if formPrimaryShortcut {
                             HStack(spacing: metrics.spacing.xxs) {
                                 KeyCapChip(text: "⌘", style: .outline)
@@ -1039,12 +1036,13 @@ struct RootPaletteView: View {
                             KeyCapChip(text: "↵", style: .outline)
                         }
                     }
+                    .offset(x: metrics.spacing.xxs)
                 }
                 .disabled(!primaryActionEnabled)
             }
             if showActions {
                 BarButton(action: toggleActions) {
-                    HStack(spacing: metrics.spacing.sm) {
+                    HStack(spacing: metrics.spacing.xs * 2) {
                         Text("Actions")
                             .font(metrics.typography.bar)
                             .foregroundStyle(Theme.Colors.textSecondary)
@@ -1053,10 +1051,12 @@ struct RootPaletteView: View {
                             KeyCapChip(text: "K", style: .outline)
                         }
                     }
+                    .offset(x: metrics.spacing.xxs)
                 }
             }
         }
-        .padding(metrics.spacing.xs)
+        .padding(.horizontal, metrics.spacing.xs)
+        .frame(height: metrics.size.menuButton)
         .frosted(in: Capsule())
     }
 
@@ -1102,7 +1102,7 @@ struct RootPaletteView: View {
         if let button = extensionScreen.filterButton(
             isOpen: openMenu == .extensionFilter, metrics: metrics, action: toggleExtensionFilter
         ) {
-            headerGutter(width: metrics.spacing.md)
+            headerGutter(width: metrics.spacing.xl)
             button
         }
     }
@@ -1720,9 +1720,9 @@ private struct MenuCircleButton: View {
 
     var body: some View {
         Button(action: action) {
-            VStack(alignment: .leading, spacing: 3) {
-                Capsule().frame(width: 14, height: 1.5)
-                Capsule().frame(width: 8, height: 1.5)
+            VStack(alignment: .leading, spacing: 3 * metrics.scale) {
+                Capsule().frame(width: 14 * metrics.scale, height: 1.5 * metrics.scale)
+                Capsule().frame(width: 9 * metrics.scale, height: 1.5 * metrics.scale)
             }
             .foregroundStyle(Theme.Colors.textSecondary)
             .frame(width: metrics.size.menuButton, height: metrics.size.menuButton)
@@ -1745,7 +1745,7 @@ private struct HeaderBackButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: "chevron.left")
-                .font(metrics.typography.headerIcon)
+                .font(.system(size: metrics.scaled(16), weight: .semibold))
                 .symbolRenderingMode(.hierarchical)
                 .foregroundStyle(hovered ? Theme.Colors.textPrimary : Theme.Colors.textSecondary)
                 .frame(width: metrics.size.headerIconSlot)

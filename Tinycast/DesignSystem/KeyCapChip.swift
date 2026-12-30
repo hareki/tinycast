@@ -28,12 +28,14 @@ struct KeyCapChip: View {
     enum Scale {
         case compact
         case standard
+        case medium
         case hero
 
         func side(_ metrics: InterfaceMetrics) -> CGFloat {
             switch self {
             case .compact: metrics.size.compactKeyCap
             case .standard: metrics.size.keyCap
+            case .medium: metrics.scaled(20)
             case .hero: metrics.size.heroKeyCap
             }
         }
@@ -42,7 +44,8 @@ struct KeyCapChip: View {
         func font(_ metrics: InterfaceMetrics) -> Font {
             switch self {
             case .compact: metrics.typography.compactKeyCap
-            case .standard: metrics.typography.keyCap
+            case .standard: metrics.typography.keyCap.weight(.medium)
+            case .medium: metrics.typography.sectionHeader.weight(.medium)
             case .hero: metrics.typography.heroKeyCap
             }
         }

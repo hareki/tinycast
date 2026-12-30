@@ -10,7 +10,7 @@ enum AIModelMenu {
             group.options.enumerated().map { index, option in
                 PopoverMenuItem(
                     title: option.title, icon: option.menuIcon,
-                    sectionTitle: index == 0 ? group.title : nil
+                    sectionTitle: index == 0 ? group.title : nil, startsSection: index == 0
                 ) {
                     coordinator.selectModel(option, in: chat)
                 }

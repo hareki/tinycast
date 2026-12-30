@@ -47,7 +47,7 @@ struct InlineArgumentFields: View {
     @State private var visited: Set<String> = []
 
     var body: some View {
-        HStack(spacing: metrics.spacing.xs) {
+        HStack(spacing: metrics.spacing.md) {
             if let symbol, let tint {
                 IconTile(symbol: symbol, tint: tint, extent: IconCache.appIconBody)
                     .frame(width: Self.height(metrics), height: Self.height(metrics))
@@ -72,6 +72,7 @@ struct InlineArgumentFields: View {
                 }
             }
         }
+        .padding(.leading, metrics.spacing.xl)
         // Only a field the caret has been in and left may say it is still owed a value.
         .onChange(of: focused) { previous, _ in
             if let previous, arguments.contains(where: { $0.id == previous }) {
@@ -80,19 +81,19 @@ struct InlineArgumentFields: View {
         }
     }
 
-    static func height(_ metrics: InterfaceMetrics) -> CGFloat { metrics.size.resultRowIcon }
+    static func height(_ metrics: InterfaceMetrics) -> CGFloat { metrics.size.barButtonHeight }
 
     /// The header shrinks the search field to exactly the room left over.
     static func totalWidth(
         for arguments: [InlineArgument], hasIcon: Bool, metrics: InterfaceMetrics
     ) -> CGFloat {
         let fields = arguments.reduce(0) { $0 + fieldWidth(for: $1, metrics: metrics) }
-        let gaps = CGFloat(arguments.count + (hasIcon ? 0 : -1)) * metrics.spacing.xs
-        return fields + gaps + (hasIcon ? height(metrics) : 0)
+        let gaps = CGFloat(arguments.count + (hasIcon ? 0 : -1)) * metrics.spacing.md
+        return fields + gaps + (hasIcon ? height(metrics) : 0) + metrics.spacing.xl
     }
 
     static func fieldWidth(for argument: InlineArgument, metrics: InterfaceMetrics) -> CGFloat {
-        let title = CGFloat(argument.title.count) * metrics.scaled(7)
+        let title = CGFloat(argument.title.count) * metrics.scaled(9)
         return min(max(title + metrics.scaled(34), metrics.scaled(72)), metrics.scaled(160))
     }
 }
@@ -104,21 +105,20 @@ private struct ArgumentFieldChrome: ViewModifier {
     let isFocused: Bool
     /// Visited, left, and still empty — the only state that earns a warning edge.
     let isOwed: Bool
-    @Binding var hovered: Bool
 
     func body(content: Content) -> some View {
         content
+            .font(.system(size: metrics.scaled(16)))
             .frame(width: InlineArgumentFields.fieldWidth(for: argument, metrics: metrics))
-            .padding(.horizontal, metrics.spacing.sm)
+            .padding(.horizontal, metrics.spacing.md)
             .frame(height: InlineArgumentFields.height(metrics))
             .background(
-                RoundedRectangle(cornerRadius: metrics.radius.row, style: .continuous).fill(fill)
+                RoundedRectangle(cornerRadius: metrics.radius.barControl, style: .continuous).fill(fill)
             )
             .overlay(
-                RoundedRectangle(cornerRadius: metrics.radius.row, style: .continuous)
+                RoundedRectangle(cornerRadius: metrics.radius.barControl, style: .continuous)
                     .strokeBorder(stroke, lineWidth: 1)
             )
-            .onHover { hovered = $0 }
             .help(help)
     }
 
@@ -129,42 +129,35 @@ private struct ArgumentFieldChrome: ViewModifier {
     }
 
     private var fill: Color {
-        if isFocused { return Theme.Colors.selection }
-        if hovered { return Theme.Colors.rowHover }
-        return Theme.Colors.cardFill
+        isOwed ? Theme.Colors.destructive.opacity(0.1) : Theme.Colors.textPrimary.opacity(0.07)
     }
 
     /// Focus reads as a brighter edge; only a field left behind unanswered turns red.
     private var stroke: Color {
-        if isFocused { return Color.accentColor }
-        if isOwed { return Theme.Colors.destructive.opacity(0.55) }
-        return Theme.Colors.cardStroke
+        if isFocused { return Theme.Colors.textPrimary.opacity(0.3) }
+        if isOwed { return Theme.Colors.destructive.opacity(0.4) }
+        return .clear
     }
 }
 
 private struct ArgumentField: View {
-
-    @Environment(\.metrics) private var metrics
     let argument: InlineArgument
     @Binding var text: String
     let isFocused: Bool
     let isOwed: Bool
     let onSubmit: () -> Void
-    @State private var hovered = false
 
     var body: some View {
         field
             .accessibilityLabel(Text(verbatim: argument.title))
             .textFieldStyle(.plain)
-            .font(metrics.typography.rowTrailing)
             .tint(Theme.Colors.textPrimary)
             .clipped()
             .pointerStyle(.horizontalText)
             .onSubmit(onSubmit)
             .modifier(
                 ArgumentFieldChrome(
-                    argument: argument, isFocused: isFocused, isOwed: isOwed && text.isEmpty,
-                    hovered: $hovered))
+                    argument: argument, isFocused: isFocused, isOwed: isOwed && text.isEmpty))
     }
     @ViewBuilder
     private var field: some View {
@@ -186,12 +179,10 @@ private struct ArgumentChoiceField: View {
     let isOwed: Bool
     let onOpen: () -> Void
     let onSubmit: () -> Void
-    @State private var hovered = false
 
     var body: some View {
         HStack(spacing: metrics.spacing.xxs) {
             Text(text.isEmpty ? argument.title : text)
-                .font(metrics.typography.rowTrailing)
                 .foregroundStyle(
                     text.isEmpty ? Theme.Colors.textTertiary : Theme.Colors.textPrimary
                 )
@@ -203,8 +194,7 @@ private struct ArgumentChoiceField: View {
         }
         .modifier(
             ArgumentFieldChrome(
-                argument: argument, isFocused: isFocused, isOwed: isOwed && text.isEmpty,
-                hovered: $hovered)
+                argument: argument, isFocused: isFocused, isOwed: isOwed && text.isEmpty)
         )
         .contentShape(Rectangle())
         .focusable()

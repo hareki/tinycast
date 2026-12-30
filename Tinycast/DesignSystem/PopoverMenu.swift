@@ -150,7 +150,7 @@ struct PopoverMenu: View {
     var body: some View {
         let shape = SurfaceShape(
             attachment: attachment, radius: metrics.radius.menuPanel,
-            attachedRadius: metrics.size.menuButton / 2)
+            attachedRadius: metrics.radius.menuPanel)
         surfaceContent
             .frame(width: width ?? metrics.size.actionMenuWidth)
             .glassEffect(.regular, in: shape)
@@ -212,10 +212,8 @@ struct PopoverMenu: View {
                         .accessibilityHidden(true)
                 }
             }
-            .padding(.horizontal, metrics.spacing.xl + metrics.spacing.sm)
-            .frame(height: metrics.size.menuRowHeight)
-            .offset(y: search.placement == .bottom ? -metrics.spacing.xxs / 2 : 0)
-            .padding(.vertical, metrics.spacing.xxs / 2)
+            .padding(.horizontal, metrics.spacing.md * 2)
+            .frame(height: metrics.scaled(40))
             .accessibilityLabel(placeholder)
             .onAppear { searchFocused = true }
     }
@@ -251,9 +249,9 @@ struct PopoverMenu: View {
         .lineLimit(1)
         .truncationMode(.tail)
         .frame(height: metrics.size.menuSectionHeader, alignment: .leading)
-        .padding(.horizontal, metrics.spacing.lg)
+        .padding(.horizontal, metrics.spacing.md)
         .padding(.top, metrics.spacing.xs)
-        .padding(.bottom, metrics.spacing.xs / 2)
+        .padding(.bottom, metrics.spacing.xs)
     }
 
     /// The title and rows move as one surface, while row IDs still drive keyboard reveal.
@@ -274,7 +272,7 @@ struct PopoverMenu: View {
                             rowBoundary(before: index)
                             VStack(alignment: .leading, spacing: 0) {
                                 if let sectionTitle = items[index].sectionTitle {
-                                    sectionLabel(sectionTitle, isFirst: index == 0)
+                                    sectionLabel(sectionTitle)
                                 }
                                 PopoverMenuRow(
                                     item: items[index],
@@ -314,7 +312,8 @@ struct PopoverMenu: View {
             Rectangle()
                 .fill(Theme.Colors.separator)
                 .frame(height: hairline)
-                .padding(.horizontal, metrics.spacing.md)
+                .mask(Theme.fadingEnds())
+                .padding(.horizontal, -listInset)
                 // The list inset, so a row sits as far from this hairline as from the search one.
                 .padding(.vertical, listInset)
                 .allowsHitTesting(false)
@@ -339,8 +338,7 @@ struct PopoverMenu: View {
                 offset += item.startsSection ? listInset * 2 + hairline : metrics.size.menuRowSpacing
             }
             if item.sectionTitle != nil {
-                offset += metrics.size.menuSectionHeader + metrics.spacing.xxs
-                if index > 0 { offset += metrics.spacing.md }
+                offset += metrics.size.menuSectionHeader + metrics.spacing.xs * 2
             }
             let midRow = (offset + rowHeight / 2).rounded(.down)
             if midRow <= capacity { fold = midRow }
@@ -351,12 +349,11 @@ struct PopoverMenu: View {
 
     private var headerExtent: CGFloat {
         guard header != nil else { return 0 }
-        return metrics.size.menuSectionHeader + metrics.spacing.xs * 1.5
+        return metrics.size.menuSectionHeader + metrics.spacing.xs * 2
             + metrics.size.menuRowSpacing
     }
 
-    /// Tighter below than above, so a header belongs to the rows under it, not between two groups.
-    private func sectionLabel(_ title: String, isFirst: Bool) -> some View {
+    private func sectionLabel(_ title: String) -> some View {
         Text(title)
             .font(metrics.typography.sectionHeader)
             .foregroundStyle(.secondary)
@@ -368,8 +365,7 @@ struct PopoverMenu: View {
             )
             // `md`, matching a row's own inset, so header and icon share one edge.
             .padding(.horizontal, metrics.spacing.md)
-            .padding(.top, isFirst ? 0 : metrics.spacing.md)
-            .padding(.bottom, metrics.spacing.xxs)
+            .padding(.vertical, metrics.spacing.xs)
     }
 
     /// Armed only once the pointer has moved of its own accord, so a scroll past it lights nothing.
@@ -410,14 +406,16 @@ private struct PopoverMenuRow: View {
                             )
                             .symbolRenderingMode(.monochrome)
                             .foregroundStyle(
-                                item.isDestructive ? Color.red : Theme.Colors.menuSymbol
+                                item.isDestructive ? Theme.Colors.destructive : Theme.Colors.menuSymbol
                             )
                             .frame(width: metrics.size.menuIcon, height: metrics.size.menuIcon)
                     case .asset(let name):
                         Image(name)
                             .resizable()
                             .scaledToFit()
-                            .foregroundStyle(item.isDestructive ? Color.red : Color.secondary)
+                            .foregroundStyle(
+                                item.isDestructive ? Theme.Colors.destructive : Theme.Colors.menuSymbol
+                            )
                             .frame(width: metrics.size.menuBrandIcon, height: metrics.size.menuBrandIcon)
                             .frame(width: metrics.size.menuIcon, height: metrics.size.menuIcon)
                     case .file(let path):
@@ -434,7 +432,7 @@ private struct PopoverMenuRow: View {
                 }
                 Text(item.title)
                     .font(metrics.typography.menuRow)
-                    .foregroundStyle(item.isDestructive ? Color.red : Color.primary)
+                    .foregroundStyle(item.isDestructive ? Theme.Colors.destructive : Theme.Colors.textPrimary)
                     .lineLimit(1)
                 Spacer(minLength: metrics.spacing.sm)
                 if let detail = item.detail {
@@ -475,7 +473,7 @@ private struct PopoverMenuRow: View {
                 RoundedRectangle(cornerRadius: metrics.radius.menuRow, style: .continuous)
                     .fill(selected ? Theme.Colors.menuHover : Color.clear)
             )
-            .opacity(item.isEnabled ? 1 : 0.45)
+            .opacity(item.isEnabled ? 1 : 0.3)
         }
         .buttonStyle(.plain)
         .disabled(!item.isSelectable)

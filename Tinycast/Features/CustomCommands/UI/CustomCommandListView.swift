@@ -63,7 +63,7 @@ struct CustomCommandList: View {
                         .foregroundStyle(Theme.Colors.textTertiary)
                         .accessibilityLabel("Hidden from root search")
                 }
-                if let keycaps = hotKeys.binding(for: .customCommand(id: command.id))?.keycaps {
+                if selected, let keycaps = hotKeys.binding(for: .customCommand(id: command.id))?.keycaps {
                     HStack(spacing: metrics.spacing.xxs) {
                         ForEach(Array(keycaps.enumerated()), id: \.offset) { _, cap in
                             KeyCapChip(text: cap, style: .outline)

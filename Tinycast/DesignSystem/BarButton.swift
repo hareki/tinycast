@@ -20,7 +20,7 @@ private struct HeaderMenuSymbol: View {
     }
 }
 
-/// A bar control's hover chrome; footer pills and header pop-ups share `barControl` as one family.
+/// A bar control's hover chrome: a footer pill's, or a header pop-up's.
 enum BarButtonChrome {
     case capsule
     case rounded
@@ -31,7 +31,14 @@ enum BarButtonChrome {
             return AnyShape(Capsule())
         case .rounded:
             return AnyShape(
-                RoundedRectangle(cornerRadius: metrics.radius.barControl, style: .continuous))
+                RoundedRectangle(cornerRadius: metrics.radius.formField, style: .continuous))
+        }
+    }
+
+    func height(_ metrics: InterfaceMetrics) -> CGFloat {
+        switch self {
+        case .capsule: metrics.size.barButtonHeight
+        case .rounded: metrics.scaled(32)
         }
     }
 }
@@ -40,6 +47,7 @@ enum BarButtonChrome {
 struct BarButton<Label: View>: View {
     var chrome: BarButtonChrome = .capsule
     var isSelected = false
+    var isOpen = false
     /// `sm` padding, so a 16-point glyph frame makes a square as tall as the bar.
     var isCompact = false
     let action: () -> Void
@@ -52,7 +60,7 @@ struct BarButton<Label: View>: View {
         return Button(action: action) {
             label
                 .padding(.horizontal, isCompact ? metrics.spacing.sm : metrics.spacing.md)
-                .frame(height: metrics.size.barButtonHeight)
+                .frame(height: chrome.height(metrics))
                 .contentShape(shape)
                 .background(shape.fill(fill))
         }
@@ -62,7 +70,7 @@ struct BarButton<Label: View>: View {
 
     private var fill: Color {
         if isSelected { return Theme.Colors.selection }
-        return hovered ? Theme.Colors.rowHover : Color.clear
+        return hovered || isOpen ? Theme.Colors.rowHover : Color.clear
     }
 }
 
@@ -99,13 +107,14 @@ struct HeaderMenuButton: View {
     }
 
     var body: some View {
-        BarButton(chrome: .rounded, action: action) {
-            HStack(spacing: metrics.spacing.sm) {
+        BarButton(chrome: .rounded, isOpen: isOpen, action: action) {
+            HStack(spacing: metrics.spacing.md) {
                 switch icon {
                 case .blank:
                     EmptyView()
                 case .symbol(let name):
                     HeaderMenuSymbol(name: name, size: metrics.scaled(symbolSize))
+                        .frame(width: metrics.size.menuIcon, height: metrics.size.menuIcon)
                 case .asset(let name):
                     Image(name)
                         .resizable()
@@ -122,15 +131,17 @@ struct HeaderMenuButton: View {
                     view(metrics.scaled(symbolSize))
                 }
                 Text(title)
-                    .font(metrics.typography.bar)
+                    .font(metrics.typography.rowTitle)
                     .lineLimit(1)
                     .truncationMode(.middle)
                 // One glyph rotates rather than swapping, so opening the menu can't shift layout.
                 Image(systemName: "chevron.down")
-                    .font(metrics.typography.disclosure)
+                    .font(.system(size: metrics.scaled(11), weight: .semibold))
+                    .frame(width: metrics.size.menuIcon)
                     .rotationEffect(.degrees(isOpen ? 180 : 0))
                     .animation(reduceMotion ? nil : Theme.MenuMotion.chevronAnimation, value: isOpen)
             }
+            .padding(.leading, metrics.spacing.xs)
             .foregroundStyle(Theme.Colors.textSecondary)
         }
         .help(help)

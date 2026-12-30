@@ -5,9 +5,9 @@ enum ClipboardFilter: CaseIterable, Sendable {
     case text
     case image
     case file
-    case color
     case link
     case email
+    case color
 
     var title: String {
         switch self {

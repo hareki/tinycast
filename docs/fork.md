@@ -1,8 +1,32 @@
 # This fork
 
-This branch is an upstream release plus a palette that shows and hides like macOS Spotlight. Where this
-page and another one disagree, this page is right: the others keep upstream's text so that they merge
-cleanly.
+This branch is an upstream release plus a palette that looks like Raycast 2 and shows and hides like
+macOS Spotlight. Where this page and another one disagree, this page is right: the others keep upstream's
+text so that they merge cleanly.
+
+## The look
+
+The values come from the stylesheet inside Raycast 2.18.1 and were checked on screen in Dark, at Large.
+Upstream already follows Raycast closely, so the sizes and colors are mostly changed numbers in `Theme.swift`.
+
+- **Window.** `Palette/PaletteMaterial.swift` tints upstream's Liquid Glass with `paletteTint`, and the
+  window has no `panelScrim`. The recipe is that of Ardia's command bar, which stays readable over anything:
+  regular glass with a tint at 70 percent. Its color is Raycast's black instead of Ardia's gray. In Dark, a
+  test window with it measured 14, 38 and 43 out of 255 over black, mid gray and white. Raycast's own
+  recipe, AppKit's `.popover` material under `panelScrim`, measured 14, 45 and 81. macOS's own Liquid Glass
+  tint setting, 0.7 at the time, changes these numbers. The footer's buttons, the menus and the dialogs keep
+  plain glass, as in Raycast.
+- **The tint's color.** In Dark it must not be an exact gray or black. macOS draws a tint without any hue far
+  darker than asked and lets the backdrop change it, so `#0A0A0B` has one level more blue. To make the window
+  lighter, raise the color and keep the strength.
+- **Interface Size.** Upstream's three sizes are Raycast's: 750 × 475 at 1, 1.1 and 1.2. Raycast does not
+  scale corners, so `metrics.radius` no longer does either.
+- **Text levels.** `PaletteText` in `DesignSystem/RaycastDetails.swift` sets primary, secondary and
+  tertiary to white at 100, 60 and 40 percent, as the system's are dimmer. SwiftUI's
+  `Text.foregroundStyle(.secondary)` ignores that, so the same file replaces it for the whole module.
+- **Left as upstream has it.** Dialogs and forms, the compact bar, though its height and text follow the
+  header's, the system font where Raycast has Inter, and two things Raycast leaves out: checkmarks in
+  menus and the link under a quicklink's name.
 
 ## The motion
 
@@ -58,6 +82,8 @@ New files cannot conflict. In the files that can, keep upstream's code and put t
 - The motion touches `PaletteWindowController.swift` (`SpotlightPalettePanel`, `isPresented`,
   `surfaceFrame`, the margin and the `stretch`), `PalettePanel.swift` (no longer `final`) and
   `MenuPanel.swift` (`anchorFrame(for:)`).
+- The look is mostly numbers in `DesignSystem/`, with a few lines each in `RootPaletteView.swift` and some
+  features' lists.
 
 Git cannot flag this one: a `.belowControl` rectangle has to be in window coordinates. Upstream's Actions
 menu for compact widgets, added after 0.23.0, builds one by hand from zero, so it needs
