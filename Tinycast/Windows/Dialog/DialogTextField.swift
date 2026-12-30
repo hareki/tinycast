@@ -1,12 +1,13 @@
 import SwiftUI
 
 extension View {
-    func dialogTextField() -> some View {
-        modifier(DialogTextField())
+    func dialogTextField(focused: Bool) -> some View {
+        modifier(DialogTextField(focused: focused))
     }
 }
 
 private struct DialogTextField: ViewModifier {
+    let focused: Bool
     @Environment(\.metrics) private var metrics
 
     func body(content: Content) -> some View {
@@ -14,10 +15,8 @@ private struct DialogTextField: ViewModifier {
             .textFieldStyle(.plain)
             .labelsHidden()
             .font(metrics.typography.rowTitle)
-            .padding(.horizontal, metrics.spacing.lg)
+            .padding(.horizontal, metrics.spacing.xl)
             .frame(height: metrics.size.dialogButtonHeight)
-            .background(
-                RoundedRectangle(cornerRadius: metrics.radius.row, style: .continuous)
-                    .fill(Theme.Colors.controlSurface))
+            .formFieldChrome(focused: focused)
     }
 }

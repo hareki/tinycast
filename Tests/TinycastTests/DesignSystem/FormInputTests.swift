@@ -39,7 +39,8 @@ extension DesignSystemSuite {
 
         @Test func singleLineTextKeepsItsHorizontalPadding() throws {
             let field = try SingleLineField()
-            #expect(field.contentRect.minX == InterfaceMetrics.standard.spacing.xl)
+            let inset = InterfaceMetrics.standard.spacing.xl - FormTextInput.InputCell.textPadding
+            #expect(field.contentRect.minX == inset)
         }
 
         @Test func focusingNeverMovesThePlaceholder() throws {

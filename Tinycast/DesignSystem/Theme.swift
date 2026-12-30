@@ -119,7 +119,7 @@ enum Theme {
         static let dropGuideFadeDistance: CGFloat = 180
         static let bottomBarHeight: CGFloat = 52
         /// The unit a form's text area counts its minimum height in, so it scales with the interface.
-        static let textAreaUnit: CGFloat = 44
+        static let textAreaUnit: CGFloat = 40
         static let barButtonHeight: CGFloat = 28
         static let rowIcon: CGFloat = 24
         static let resultRowIcon: CGFloat = 26
@@ -278,13 +278,13 @@ enum Theme {
         static let hudMaxWidth: CGFloat = 420
         static let hudEdgeOffset: CGFloat = 48
         /// Questions and notices stay compact; controls keep the room their native widgets need.
-        static let dialogCompactWidth: CGFloat = 290
+        static let dialogCompactWidth: CGFloat = 260
         /// Tinycast's own control dialog: fixed width, height measured from its SwiftUI content.
         static let dialogWidth: CGFloat = 420
         static let dialogTextHeight: CGFloat = 180
-        static let dialogButtonHeight: CGFloat = menuButton - 2
+        static let dialogButtonHeight: CGFloat = 32
         static let dialogSymbol: CGFloat = 28
-        static let dialogSymbolContainer: CGFloat = 52
+        static let dialogSymbolContainer: CGFloat = 64
         /// Shared measurement for dialog accessories and the volume-HUD glyph.
         static let dialogIcon: CGFloat = 32
         /// 16:9 at the dialog's own width, so the two surfaces read as siblings.
@@ -331,7 +331,7 @@ enum Theme {
         static let enter: TimeInterval = 0.18
         static let exit: TimeInterval = 0.12
         /// A dialog moves with its launcher dimming; its fade-in is a shorter sub-beat.
-        static let dialogEnter: TimeInterval = 0.12
+        static let dialogEnter: TimeInterval = 0.15
         static let dialogExit: TimeInterval = 0.10
         static let contextCard: TimeInterval = 0.15
         static let dropGuide: TimeInterval = 0.24
@@ -615,7 +615,7 @@ enum Theme {
         static let paletteTint = adaptive(
             dark: rgb(0x0A0A0B).withAlphaComponent(0.7), light: .srgbInk(1, alpha: 0.7))
         static let dialogDimming = adaptive(
-            dark: .srgbInk(0, alpha: 0.34), light: .srgbInk(0, alpha: 0.34))
+            dark: .srgbInk(0, alpha: 0.40), light: .srgbInk(0, alpha: 0.40))
         /// Find's marks, the Mac's own yellow: every match faint, the current one solid.
         static let findMatch = adaptive(
             dark: NSColor.systemYellow.withAlphaComponent(0.32),

@@ -26,7 +26,7 @@ extension DesignSystemSuite {
             DarkLiteral(
                 testDescription: "panelScrim", color: colors.panelScrim, shipped: .black.opacity(0.4)),
             DarkLiteral(
-                testDescription: "dialogDimming", color: colors.dialogDimming, shipped: .black.opacity(0.34)),
+                testDescription: "dialogDimming", color: colors.dialogDimming, shipped: .black.opacity(0.40)),
             DarkLiteral(
                 testDescription: "contextCardShadow", color: colors.contextCardShadow,
                 shipped: .black.opacity(0.18)),

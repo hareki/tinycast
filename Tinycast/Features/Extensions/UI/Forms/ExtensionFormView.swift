@@ -14,7 +14,9 @@ struct ExtensionFormView: View {
     @State private var focusedField: String?
     @FocusState private var focusedControl: String?
 
-    private var horizontalInset: CGFloat { metrics.spacing.xxxl }
+    /// One column with the titles beside it, as in Raycast, until the extension asks for a grid.
+    private var isGrid: Bool { columns != nil || form.fields.contains { $0.columnSpan != nil } }
+    private var horizontalInset: CGFloat { isGrid ? metrics.spacing.xxxl : metrics.scaled(16) }
 
     private struct FocusRequest: Hashable {
         let field: String?
@@ -25,33 +27,21 @@ struct ExtensionFormView: View {
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                ExtensionFormLayout(
-                    columns: columns ?? (form.fields.count == 1 ? 1 : 2),
-                    minimumColumnWidth: metrics.scaled(Theme.Size.extensionFormMinimumColumnWidth),
-                    idealWidth: metrics.size.panelWidth - horizontalInset * 2,
-                    columnSpacing: metrics.spacing.xxl, rowSpacing: metrics.spacing.xl
-                ) {
-                    ForEach(form.fields) { field in
-                        item(field)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .layoutValue(
-                                key: ExtensionFormLayout.ColumnSpan.self, value: columnSpan(for: field)
-                            )
-                            .id(field.id)
-                    }
+                Group {
+                    if isGrid { grid } else { rows }
                 }
                 .font(metrics.typography.rowTitle)
                 .foregroundStyle(Theme.Colors.textPrimary)
                 .padding(.horizontal, horizontalInset)
                 .padding(.top, metrics.spacing.xl)
-                .padding(.bottom, metrics.spacing.xxl)
+                .padding(.bottom, isGrid ? metrics.spacing.xxl : metrics.spacing.md)
             }
             .scrollClipDisabled()
             .edgeDissolve()
             .focusEffectDisabled()
             .safeAreaInset(edge: .top, alignment: .leading, spacing: 0) {
                 if let message = form.validation?.message {
-                    errorText(message)
+                    FormError(text: message)
                         .padding(.horizontal, horizontalInset)
                         .padding(.vertical, metrics.spacing.md)
                 }
@@ -96,6 +86,39 @@ struct ExtensionFormView: View {
         }
     }
 
+    private var grid: some View {
+        ExtensionFormLayout(
+            columns: columns ?? (form.fields.count == 1 ? 1 : 2),
+            minimumColumnWidth: metrics.scaled(Theme.Size.extensionFormMinimumColumnWidth),
+            idealWidth: metrics.size.panelWidth - horizontalInset * 2,
+            columnSpacing: metrics.spacing.xxl, rowSpacing: metrics.spacing.xl
+        ) {
+            ForEach(form.fields) { field in
+                item(field)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .layoutValue(key: ExtensionFormLayout.ColumnSpan.self, value: columnSpan(for: field))
+                    .id(field.id)
+            }
+        }
+    }
+
+    private var rows: some View {
+        VStack(spacing: metrics.spacing.md * 3) {
+            ForEach(form.fields) { field in
+                switch field.kind {
+                case .separator:
+                    item(field).padding(.horizontal, field.title.isEmpty ? -horizontalInset : 0).id(field.id)
+                case .checkbox:
+                    FormRow(verbatim: field.title, alignment: .top, labelInset: 0) { annotated(field) }
+                        .padding(.vertical, -metrics.spacing.md)
+                        .id(field.id)
+                default:
+                    FormRow(verbatim: field.title, alignment: .top) { annotated(field) }.id(field.id)
+                }
+            }
+        }
+    }
+
     @ViewBuilder
     private func item(_ field: ExtensionUI.Form.Field) -> some View {
         if case .separator = field.kind {
@@ -109,10 +132,10 @@ struct ExtensionFormView: View {
                 }
                 Rectangle()
                     .fill(Theme.Colors.separator)
-                    .frame(height: Theme.Size.hairline)
+                    .frame(height: 0.5)
+                    .mask(Theme.fadingEnds())
                     .accessibilityHidden(true)
             }
-            .padding(.top, metrics.spacing.sm)
         } else {
             labeledField(field)
         }
@@ -127,6 +150,20 @@ struct ExtensionFormView: View {
     }
 
     private func labeledField(_ field: ExtensionUI.Form.Field) -> some View {
+        VStack(alignment: .leading, spacing: metrics.spacing.xs) {
+            if !field.title.isEmpty {
+                Text(field.title)
+                    .font(metrics.typography.sectionHeader)
+                    .foregroundStyle(Theme.Colors.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityHidden(true)
+            }
+            annotated(field)
+        }
+    }
+
+    /// The control, with what the extension or its validation says about it underneath.
+    private func annotated(_ field: ExtensionUI.Form.Field) -> some View {
         let error = form.validation?.fieldErrors[field.id]
         let description =
             if case .picker(let kind) = field.kind, !canChoose(kind) {
@@ -134,29 +171,18 @@ struct ExtensionFormView: View {
             } else {
                 field.description
             }
-        return VStack(alignment: .leading, spacing: metrics.spacing.xs) {
-            if !field.title.isEmpty {
-                Text(field.title)
-                    .font(metrics.typography.sectionHeader)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityHidden(true)
-            }
-            control(field).accessibilityHint(Text(error ?? description ?? ""))
-            if let error { errorText(error) }
+        return VStack(alignment: .leading, spacing: metrics.spacing.md) {
+            control(field)
+                .environment(\.isInvalidField, error != nil)
+                .accessibilityHint(Text(error ?? description ?? ""))
+            if let error { FormError(text: error) }
             if let description, !description.isEmpty {
                 Text(description)
-                    .font(metrics.typography.rowTrailing)
-                    .foregroundStyle(Theme.Colors.textSecondary)
+                    .font(metrics.typography.sectionHeader)
+                    .foregroundStyle(Theme.Colors.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-    }
-
-    private func errorText(_ text: String) -> some View {
-        Text(text)
-            .font(metrics.typography.sectionHeader)
-            .foregroundStyle(Theme.Colors.destructive)
-            .fixedSize(horizontal: false, vertical: true)
     }
 
     @ViewBuilder
@@ -172,7 +198,8 @@ struct ExtensionFormView: View {
         case .textArea(_, let placeholder):
             textArea(field, placeholder: placeholder)
         case .secureText(let placeholder):
-            SecureField(text: text(field.id), prompt: Text(verbatim: placeholder ?? "")) {
+            let prompt = Text(verbatim: placeholder ?? "").foregroundStyle(Theme.Colors.textTertiary)
+            SecureField(text: text(field.id), prompt: prompt) {
                 Text(field.title)
             }
             .labelsHidden()
@@ -221,18 +248,14 @@ struct ExtensionFormView: View {
         let clear = { form.setPickedValue("", title: nil, for: field.id) }
         return HStack(spacing: metrics.spacing.sm) {
             Button(action: open) {
-                HStack {
+                HStack(spacing: title == nil ? metrics.spacing.sm : metrics.spacing.md) {
+                    FormSymbol(name: title == nil ? "plus" : presentation.symbol)
                     Text(title ?? presentation.prompt)
-                        .foregroundStyle(title == nil ? Theme.Colors.textSecondary : Theme.Colors.textPrimary)
+                        .font(title == nil ? metrics.typography.rowTitle : metrics.typography.sectionHeader)
                         .lineLimit(1)
                         .truncationMode(.middle)
-                    Spacer(minLength: 0)
-                    SymbolImage(
-                        name: presentation.symbol, size: metrics.scaled(Theme.Typography.menuSymbolSize)
-                    )
-                    .foregroundStyle(Theme.Colors.textSecondary)
-                    .accessibilityHidden(true)
                 }
+                .frame(maxWidth: .infinity, alignment: title == nil ? .center : .leading)
                 .frame(height: metrics.size.dialogButtonHeight)
                 .contentShape(.rect)
             }
@@ -263,7 +286,15 @@ struct ExtensionFormView: View {
         }
         .padding(.horizontal, metrics.spacing.xl)
         .frame(height: metrics.size.dialogButtonHeight)
-        .formFieldChrome(focused: focusedField == field.id)
+        .background(
+            Theme.Colors.selection,
+            in: RoundedRectangle(cornerRadius: metrics.radius.formField, style: .continuous)
+        )
+        .overlay {
+            if focusedField == field.id {
+                Color.clear.formRing(cornerRadius: metrics.radius.formField, focused: true)
+            }
+        }
         .disabled(!canChoose(kind))
     }
 
@@ -274,10 +305,12 @@ struct ExtensionFormView: View {
         let selection = Binding(
             get: { input.date(from: form.text(of: field.id)) ?? Date(timeIntervalSince1970: 0) },
             set: { form.set(.text(input.value(from: $0)), for: field.id) })
-        return ExtensionFormDateInput(
-            selection: selection, focused: focus(field.id), label: field.title,
-            elements: elements, moveFocus: form.advanceFocus
-        )
+        return HStack(spacing: metrics.spacing.md) {
+            FormSymbol(name: input == .date ? "calendar" : "clock")
+            ExtensionFormDateInput(
+                selection: selection, focused: focus(field.id), label: field.title,
+                elements: elements, moveFocus: form.advanceFocus)
+        }
         .padding(.horizontal, metrics.spacing.xl)
         .frame(height: metrics.size.dialogButtonHeight)
         .formFieldChrome(focused: focusedField == field.id)
@@ -286,21 +319,12 @@ struct ExtensionFormView: View {
     private func checkbox(_ field: ExtensionUI.Form.Field) -> some View {
         Toggle(field.title, isOn: isOn(field.id))
             .labelsHidden()
-            .toggleStyle(.checkbox)
+            .toggleStyle(.formCheckbox)
             .focusable()
             .focused($focusedControl, equals: field.id)
             .onKeyPress(.space) {
                 form.set(.bool(!form.isOn(field.id)), for: field.id)
                 return .handled
-            }
-            .padding(.horizontal, metrics.spacing.sm)
-            .frame(height: metrics.size.dialogButtonHeight)
-            .overlay {
-                if focusedField == field.id {
-                    RoundedRectangle(cornerRadius: metrics.radius.formField)
-                        .strokeBorder(Theme.Colors.border, lineWidth: metrics.size.formFieldFocusStroke)
-                        .allowsHitTesting(false)
-                }
             }
     }
 
@@ -497,7 +521,6 @@ struct ExtensionFormLayout: Layout {
 
 private struct ExtensionFormChoices: View {
     @Environment(\.metrics) private var metrics
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let field: ExtensionUI.Form.Field
     let options: [ExtensionUI.Form.Option]
     let multiple: Bool
@@ -524,11 +547,7 @@ private struct ExtensionFormChoices: View {
                 .foregroundStyle(summary == nil ? Theme.Colors.textTertiary : Theme.Colors.textPrimary)
                 .lineLimit(1)
             Spacer()
-            Image(systemName: "chevron.down")
-                .font(metrics.typography.disclosure)
-                .foregroundStyle(Theme.Colors.textSecondary)
-                .rotationEffect(.degrees(isOpen ? 180 : 0))
-                .animation(reduceMotion ? nil : Theme.MenuMotion.chevronAnimation, value: isOpen)
+            FormChevron(isOpen: isOpen)
         }
         .frame(maxWidth: .infinity)
         .padding(.horizontal, metrics.spacing.xl)

@@ -24,8 +24,6 @@ struct ClipboardEditField: View {
             )
         }
         .frame(height: metrics.size.dialogTextHeight)
-        .background(
-            Theme.Colors.controlSurface,
-            in: RoundedRectangle(cornerRadius: metrics.radius.row, style: .continuous))
+        .formFieldChrome(focused: true)
     }
 }

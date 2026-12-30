@@ -43,7 +43,7 @@ struct FormTextInput: NSViewRepresentable {
         if view.placeholderAttributedString != placeholder {
             view.placeholderAttributedString = placeholder
         }
-        (view.cell as? InputCell)?.inset = metrics.spacing.xl
+        (view.cell as? InputCell)?.inset = metrics.spacing.xl - InputCell.textPadding
         if view.isEditable != isEnabled { view.isEditable = isEnabled }
         if view.isSelectable != isEnabled { view.isSelectable = isEnabled }
         if view.stringValue != text { view.stringValue = text }
@@ -81,6 +81,8 @@ struct FormTextInput: NSViewRepresentable {
     }
 
     final class InputCell: NSTextFieldCell {
+        /// AppKit's own, inside whatever rectangle the text is given.
+        static let textPadding: CGFloat = 2
         var inset: CGFloat = 0
 
         override func drawInterior(withFrame rect: NSRect, in controlView: NSView) {

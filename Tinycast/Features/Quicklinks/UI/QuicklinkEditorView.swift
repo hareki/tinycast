@@ -9,7 +9,6 @@ struct QuicklinkEditorView: View {
     @Environment(AppIndex.self) private var appIndex
     @Environment(PaletteState.self) private var palette
     @Environment(\.metrics) private var metrics
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var focusedField: QuicklinkEditorSession.Field?
     @FocusState private var focusedControl: QuicklinkEditorSession.Field?
     @State private var iconMenuFrame: CGRect = .zero
@@ -18,12 +17,12 @@ struct QuicklinkEditorView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: metrics.spacing.xxl) {
-                FormRow("Link", alignment: .top) { linkEditor }
+            FormColumn {
+                FormRow("Link", alignment: .top, labelInset: metrics.spacing.md) { linkEditor }
                 FormRow("Name & Icon") { nameField }
                 FormRow("Open With") { applicationMenu }
                 FormRow {
-                    VStack(alignment: .leading, spacing: metrics.spacing.lg) {
+                    FormOptions(error: editor.errorMessage) {
                         option(
                             String(localized: "Show in root search"),
                             detail: String(localized: "List this quicklink alongside apps and commands."),
@@ -32,19 +31,11 @@ struct QuicklinkEditorView: View {
                             String(localized: "Pin to top"),
                             detail: String(localized: "Keep it above the other quicklinks."),
                             value: $editor.isPinned, focus: .pin)
-                        if let errorMessage = editor.errorMessage {
-                            Text(errorMessage)
-                                .font(metrics.typography.rowTrailing)
-                                .foregroundStyle(.orange)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
                     }
                 }
             }
             .font(metrics.typography.rowTitle)
             .foregroundStyle(Theme.Colors.textPrimary)
-            .padding(.horizontal, metrics.spacing.xxxl * 2)
-            .padding(.vertical, metrics.spacing.md)
         }
         .scrollClipDisabled()
         .edgeDissolve()
@@ -71,12 +62,10 @@ struct QuicklinkEditorView: View {
 
     private var linkEditor: some View {
         VStack(alignment: .leading, spacing: metrics.spacing.md) {
-            VStack(spacing: metrics.spacing.xs) {
+            VStack(spacing: 0) {
                 FormTextArea(
                     text: $editor.link, selection: $editor.selection, focused: focusBinding(.link),
-                    minimumHeight: metrics.size.textAreaUnit * 2 + metrics.spacing.xl
-                        - metrics.spacing.md * 2 - metrics.spacing.xs
-                        - metrics.typography.textNSFont(.body).boundingRectForFont.height,
+                    minimumHeight: metrics.scaled(60),
                     label: String(localized: "Quicklink link"), allowsLineBreaks: false,
                     allowsSmartQuotes: false, moveFocus: editor.advanceFocus
                 )
@@ -84,11 +73,9 @@ struct QuicklinkEditorView: View {
                     Spacer()
                     insertMenu
                 }
-                .padding(.horizontal, metrics.spacing.xl)
-                .foregroundStyle(Theme.Colors.textSecondary)
+                .padding(metrics.spacing.xs)
                 .zIndex(1)
             }
-            .padding(.bottom, metrics.spacing.md)
             .formFieldChrome(focused: focusedField == .link)
             destinationPreview
         }
@@ -106,14 +93,14 @@ struct QuicklinkEditorView: View {
                 Label {
                     Text(destination.displayText).lineLimit(1).truncationMode(.middle)
                 } icon: {
-                    SymbolImage(name: destination.defaultSymbol, size: metrics.size.menuIcon)
+                    SymbolImage(name: destination.defaultSymbol, size: metrics.scaled(12))
                 }
             } else {
                 Text("This doesn't look like a URL, file path, or deeplink.")
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(Theme.Colors.destructive)
             }
         }
-        .font(metrics.typography.rowTrailing)
+        .font(metrics.typography.sectionHeader)
         .foregroundStyle(Theme.Colors.textSecondary)
     }
 
@@ -154,13 +141,10 @@ struct QuicklinkEditorView: View {
                 placeholder: String(localized: "Search GitHub"),
                 label: String(localized: "Quicklink name"), moveFocus: editor.advanceFocus
             )
-            Rectangle()
-                .fill(Theme.Colors.separator)
-                .frame(width: Theme.Size.hairline, height: metrics.size.menuIcon)
             iconMenu
         }
         .frame(height: metrics.size.dialogButtonHeight)
-        .formFieldChrome(focused: focusedField == .name || focusedField == .icon)
+        .formFieldChrome(focused: focusedField == .name)
     }
 
     private static let iconSymbols = [
@@ -179,15 +163,15 @@ struct QuicklinkEditorView: View {
     ]
 
     private var iconMenu: some View {
-        HStack(spacing: metrics.spacing.sm) {
-            SymbolImage(
+        let isOpen = openMenuCorner == .belowControl(iconMenuFrame)
+        return HStack(spacing: metrics.spacing.md) {
+            FormSymbol(
                 name: editor.iconSymbol ?? QuicklinkDestination.detect(editor.link)?.defaultSymbol
-                    ?? Quicklink.sfSymbol,
-                size: metrics.scaled(Theme.Typography.menuSymbolSize))
-            menuChevron(for: iconMenuFrame)
+                    ?? Quicklink.sfSymbol)
+            FormChevron(isOpen: isOpen)
         }
         .padding(.horizontal, metrics.spacing.xl)
-        .frame(height: metrics.size.dialogButtonHeight)
+        .formAccessory(isActive: focusedField == .icon || isOpen)
         .contentShape(.rect)
         .onTapGesture(perform: showIconMenu)
         .fixedSize()
@@ -225,27 +209,20 @@ struct QuicklinkEditorView: View {
         openInputMenu(PopoverMenuContent(items: items), .belowControl(iconMenuFrame), selected)
     }
 
-    private func menuChevron(for frame: CGRect) -> some View {
-        let isOpen = openMenuCorner == .belowControl(frame)
-        return Image(systemName: "chevron.down")
-            .font(metrics.typography.disclosure)
-            .foregroundStyle(Theme.Colors.textSecondary)
-            .rotationEffect(.degrees(isOpen ? 180 : 0))
-            .animation(reduceMotion ? nil : Theme.MenuMotion.chevronAnimation, value: isOpen)
-    }
-
     private var applicationMenu: some View {
         let application = editor.openWithBundleID.map { AppPresentation.resolve(bundleID: $0, in: appIndex) }
-        return HStack(spacing: metrics.spacing.lg) {
+        let isOpen = openMenuCorner == .belowControl(applicationMenuFrame)
+        return HStack(spacing: metrics.spacing.md) {
             if let application {
                 Image(nsImage: application.icon).resizable()
                     .frame(width: metrics.size.menuIcon, height: metrics.size.menuIcon)
                 Text(application.name).lineLimit(1)
             } else {
+                FormSymbol(name: "macwindow", size: 13)
                 Text("Default app")
             }
             Spacer(minLength: 0)
-            menuChevron(for: applicationMenuFrame)
+            FormChevron(isOpen: isOpen)
         }
         .frame(maxWidth: .infinity)
         .padding(.horizontal, metrics.spacing.xl)
@@ -263,7 +240,7 @@ struct QuicklinkEditorView: View {
         } action: {
             applicationMenuFrame = $0
         }
-        .formFieldChrome(focused: focusedField == .application)
+        .formFieldChrome(focused: focusedField == .application || isOpen)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Open With")
         .accessibilityValue(application?.name ?? String(localized: "Default app"))
@@ -302,12 +279,12 @@ struct QuicklinkEditorView: View {
         Toggle(isOn: value) {
             VStack(alignment: .leading, spacing: metrics.spacing.xxs) {
                 Text(title)
-                Text(detail).font(metrics.typography.rowTrailing)
-                    .foregroundStyle(Theme.Colors.textSecondary)
+                Text(detail)
+                    .foregroundStyle(Theme.Colors.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .toggleStyle(.checkbox)
+        .toggleStyle(.formCheckbox)
         .focusable()
         .focused($focusedControl, equals: focus)
         .onKeyPress(.space) {

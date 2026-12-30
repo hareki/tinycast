@@ -8,7 +8,6 @@ struct CustomCommandEditorView: View {
     @Environment(CustomCommandCoordinator.self) private var coordinator
     @Environment(PaletteState.self) private var palette
     @Environment(\.metrics) private var metrics
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var focusedField: CustomCommandEditorSession.Field?
     @FocusState private var focusedControl: CustomCommandEditorSession.Field?
     @State private var iconMenuFrame: CGRect = .zero
@@ -21,10 +20,10 @@ struct CustomCommandEditorView: View {
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                VStack(spacing: metrics.spacing.xxl) {
+                FormColumn {
                     FormRow("Name & Icon") { nameField }.id(CustomCommandEditorSession.Field.name)
                     FormRow("Command", alignment: .top) {
-                        VStack(alignment: .leading, spacing: metrics.spacing.md) {
+                        VStack(alignment: .leading, spacing: metrics.spacing.xl) {
                             FormTextArea(
                                 text: $editor.shellCommand, selection: $editor.selection,
                                 focused: focusBinding(.command), minimumHeight: metrics.size.textAreaUnit * 2,
@@ -38,12 +37,9 @@ struct CustomCommandEditorView: View {
                     .id(CustomCommandEditorSession.Field.command)
                     FormRow("Run In", alignment: .top) { workingDirectoryField }
                         .id(CustomCommandEditorSession.Field.workingDirectory)
-                    FormRow(
-                        "Arguments", alignment: .top,
-                        labelInset: editor.arguments.isEmpty ? 0 : metrics.spacing.lg
-                    ) { argumentsSection }
+                    FormRow("Arguments", alignment: .top) { argumentsSection }
                     FormRow {
-                        VStack(alignment: .leading, spacing: metrics.spacing.lg) {
+                        FormOptions(error: editor.errorMessage) {
                             option(
                                 String(localized: "Show in root search"),
                                 detail: String(
@@ -73,16 +69,11 @@ struct CustomCommandEditorView: View {
                                         Open a window with everything the command prints.
                                         """),
                                 value: $editor.showsOutput, focus: .output)
-                            if let errorMessage = editor.errorMessage {
-                                detail(errorMessage).foregroundStyle(.orange)
-                            }
                         }
                     }
                 }
                 .font(metrics.typography.rowTitle)
                 .foregroundStyle(Theme.Colors.textPrimary)
-                .padding(.horizontal, metrics.spacing.xxxl * 2)
-                .padding(.vertical, metrics.spacing.md)
             }
             .scrollClipDisabled()
             .edgeDissolve()
@@ -111,8 +102,8 @@ struct CustomCommandEditorView: View {
     }
 
     private func detail(_ text: String) -> some View {
-        Text(text).font(metrics.typography.rowTrailing)
-            .foregroundStyle(Theme.Colors.textSecondary)
+        Text(text).font(metrics.typography.sectionHeader)
+            .foregroundStyle(Theme.Colors.textTertiary)
             .fixedSize(horizontal: false, vertical: true)
     }
 
@@ -122,12 +113,10 @@ struct CustomCommandEditorView: View {
                 text: $editor.name, focused: focusBinding(.name),
                 placeholder: String(localized: "Command name"),
                 label: String(localized: "Command name"), moveFocus: editor.advanceFocus)
-            Rectangle().fill(Theme.Colors.separator)
-                .frame(width: Theme.Size.hairline, height: metrics.size.menuIcon)
             iconMenu
         }
         .frame(height: metrics.size.dialogButtonHeight)
-        .formFieldChrome(focused: focusedField == .name || focusedField == .icon)
+        .formFieldChrome(focused: focusedField == .name)
     }
 
     private static let iconSymbols = [
@@ -149,18 +138,12 @@ struct CustomCommandEditorView: View {
 
     private var iconMenu: some View {
         let isOpen = openMenuCorner == .belowControl(iconMenuFrame)
-        return HStack(spacing: metrics.spacing.sm) {
-            SymbolImage(
-                name: editor.iconSymbol ?? CustomCommand.sfSymbol,
-                size: metrics.scaled(Theme.Typography.menuSymbolSize))
-            Image(systemName: "chevron.down")
-                .font(metrics.typography.disclosure)
-                .foregroundStyle(Theme.Colors.textSecondary)
-                .rotationEffect(.degrees(isOpen ? 180 : 0))
-                .animation(reduceMotion ? nil : Theme.MenuMotion.chevronAnimation, value: isOpen)
+        return HStack(spacing: metrics.spacing.md) {
+            FormSymbol(name: editor.iconSymbol ?? CustomCommand.sfSymbol)
+            FormChevron(isOpen: isOpen)
         }
         .padding(.horizontal, metrics.spacing.xl)
-        .frame(height: metrics.size.dialogButtonHeight)
+        .formAccessory(isActive: focusedField == .icon || isOpen)
         .contentShape(.rect)
         .onTapGesture(perform: showIconMenu)
         .fixedSize()
@@ -199,17 +182,21 @@ struct CustomCommandEditorView: View {
     }
 
     private var workingDirectoryField: some View {
-        VStack(alignment: .leading, spacing: metrics.spacing.md) {
+        VStack(alignment: .leading, spacing: metrics.spacing.xl) {
             HStack(spacing: 0) {
                 FormTextInput(
                     text: $editor.workingDirectory, focused: focusBinding(.workingDirectory),
                     placeholder: String(localized: "Home folder"), label: String(localized: "Run In"),
                     moveFocus: editor.advanceFocus)
-                action(.chooseDirectory, perform: coordinator.chooseWorkingDirectory) { Text("Choose…") }
-                    .padding(.horizontal, metrics.spacing.xl)
+                action(.chooseDirectory, perform: coordinator.chooseWorkingDirectory) {
+                    Text("Choose…")
+                        .font(metrics.typography.sectionHeader)
+                        .padding(.horizontal, metrics.scaled(14))
+                        .formAccessory(isActive: focusedField == .chooseDirectory)
+                }
             }
             .frame(height: metrics.size.dialogButtonHeight)
-            .formFieldChrome(focused: focusedField == .workingDirectory || focusedField == .chooseDirectory)
+            .formFieldChrome(focused: focusedField == .workingDirectory)
             detail(String(localized: "The folder the command starts in. Leave empty for your home folder."))
         }
     }
@@ -229,7 +216,7 @@ struct CustomCommandEditorView: View {
                     .frame(height: metrics.size.dialogButtonHeight)
                     .formFieldChrome(focused: focusedField == .argumentName(id))
                     Toggle("Optional", isOn: $argument.isOptional)
-                        .toggleStyle(.checkbox)
+                        .toggleStyle(.formCheckbox)
                         .focusable()
                         .focused($focusedControl, equals: .argumentOptional(id))
                         .onKeyPress(.space) {
@@ -237,18 +224,20 @@ struct CustomCommandEditorView: View {
                             return .handled
                         }
                     action(.removeArgument(id), perform: { editor.removeArgument(id: id) }) {
-                        Image(systemName: "minus.circle")
+                        Image(systemName: "xmark").frame(
+                            width: metrics.scaled(24), height: metrics.scaled(24))
                     }
                     .accessibilityLabel("Remove argument")
                 }
                 .id(CustomCommandEditorSession.Field.argumentName(id))
             }
             action(.addArgument, perform: editor.addArgument) {
-                HStack(spacing: metrics.spacing.sm) {
-                    SymbolImage(name: "plus", size: metrics.scaled(Theme.Typography.menuSymbolSize))
-                        .accessibilityHidden(true)
-                    Text("Add Argument")
-                }
+                Text("Add Argument")
+                    .frame(maxWidth: .infinity)
+                    .frame(height: metrics.size.dialogButtonHeight)
+                    .background(
+                        Theme.Colors.selection,
+                        in: RoundedRectangle(cornerRadius: metrics.radius.barControl, style: .continuous))
             }
             .id(CustomCommandEditorSession.Field.addArgument)
             .foregroundStyle(
@@ -317,7 +306,7 @@ struct CustomCommandEditorView: View {
                 self.detail(detail)
             }
         }
-        .toggleStyle(.checkbox)
+        .toggleStyle(.formCheckbox)
         .focusable()
         .focused($focusedControl, equals: focus)
         .onKeyPress(.space) {

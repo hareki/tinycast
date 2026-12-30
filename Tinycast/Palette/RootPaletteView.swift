@@ -365,9 +365,7 @@ struct RootPaletteView: View {
                         .allowsHitTesting(false)
                 }
                 .animation(
-                    .easeOut(
-                        duration: core.isDimmingPaletteForDialog
-                            ? Theme.Duration.dialogEnter : Theme.Duration.dialogExit),
+                    core.isDimmingPaletteForDialog ? .easeOut(duration: Theme.Duration.dialogEnter) : nil,
                     value: core.isDimmingPaletteForDialog
                 )
                 // Also the window's shape: without it, macOS shadows the default window outline.

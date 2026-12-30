@@ -36,6 +36,7 @@ struct FormTextArea: NSViewRepresentable {
         }
         view.string = text
         view.drawsBackground = false
+        view.selectedTextAttributes = [.backgroundColor: NSColor(Theme.Colors.border)]
         view.clipsToBounds = true
         view.isVerticallyResizable = true
         view.textContainer?.widthTracksTextView = true

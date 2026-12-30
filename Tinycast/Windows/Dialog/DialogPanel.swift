@@ -2,7 +2,7 @@ import AppKit
 import Carbon.HIToolbox
 
 /// One dialog's panel; keys go through `sendEvent`, so Esc/↵ need no focused subview.
-final class DialogPanel: NSPanel, AnimatedPanel {
+final class DialogPanel: NSPanel {
     /// What the panel saw, not what it means: how far a step moves is the caller's business.
     enum Key {
         case cancel
@@ -36,7 +36,7 @@ final class DialogPanel: NSPanel, AnimatedPanel {
         isOpaque = false
         backgroundColor = .clear
         hasShadow = true
-        followMotion()
+        animationBehavior = .none
         isReleasedWhenClosed = false
         content.wantsLayer = true
         content.layer?.cornerRadius = cornerRadius
@@ -81,6 +81,30 @@ final class DialogPanel: NSPanel, AnimatedPanel {
 
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
+
+    /// Over the palette it belongs to, raised by half the footer; without one, on the cursor's screen.
+    func place(over palette: CGRect?, raisedBy lift: CGFloat) {
+        guard let palette else { return placeOnCursorScreen() }
+        setFrameOrigin(
+            NSPoint(x: palette.midX - frame.width / 2, y: palette.midY + lift - frame.height / 2))
+    }
+
+    /// Fades in while it rises the last few points. It leaves at once, as the palette's dimming does.
+    func presentRising() {
+        let rest = frame
+        setFrameOrigin(NSPoint(x: rest.minX, y: rest.minY - Self.rise))
+        fadeIn(duration: Theme.Duration.dialogEnter) {
+            makeKeyAndOrderFront(nil)
+            orderFrontRegardless()
+        }
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = Motion.duration(Theme.Duration.dialogEnter)
+            context.timingFunction = CAMediaTimingFunction(name: .easeOut)
+            animator().setFrame(rest, display: true)
+        }
+    }
+
+    private static let rise: CGFloat = 5
 
     func placeOnCursorScreen() {
         guard let visible = NSScreen.underCursor?.visibleFrame else { return }

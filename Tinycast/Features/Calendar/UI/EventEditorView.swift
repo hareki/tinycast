@@ -8,14 +8,13 @@ struct EventEditorView: View {
     @Environment(CalendarCoordinator.self) private var coordinator
     @Environment(PaletteState.self) private var palette
     @Environment(\.metrics) private var metrics
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var focusedField: EventEditorSession.Field?
     @FocusState private var focusedControl: EventEditorSession.Field?
     @State private var menuFrames: [EventEditorSession.Field: CGRect] = [:]
 
     var body: some View {
         ScrollView {
-            VStack(spacing: metrics.spacing.xxl) {
+            FormColumn {
                 FormRow("Title") {
                     FormTextInput(
                         text: $editor.draft.title, focused: titleFocused,
@@ -27,29 +26,28 @@ struct EventEditorView: View {
                 }
                 FormRow("Start") {
                     choice(
-                        String(localized: "Start"), field: .start,
+                        String(localized: "Start"), field: .start, icon: "clock",
                         selection: $editor.draft.startOffsetMinutes,
                         values: EventDraft.startOffsets,
                         label: { EventDraft.label(startOffset: $0, locale: .current) })
                 }
                 FormRow("Duration") {
                     choice(
-                        String(localized: "Duration"), field: .duration,
+                        String(localized: "Duration"), field: .duration, indicator: "clock",
                         selection: $editor.draft.durationMinutes,
                         values: EventDraft.durations,
                         label: { EventDraft.label(duration: $0, locale: .current) })
                 }
                 FormRow {
                     Text("The event will be added to your default calendar.")
-                        .font(metrics.typography.rowTrailing)
-                        .foregroundStyle(Theme.Colors.textSecondary)
+                        .font(metrics.typography.sectionHeader)
+                        .foregroundStyle(Theme.Colors.textTertiary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
+                .padding(.top, -metrics.spacing.xl)
             }
             .font(metrics.typography.rowTitle)
             .foregroundStyle(Theme.Colors.textPrimary)
-            .padding(.horizontal, metrics.spacing.xxxl * 2)
-            .padding(.vertical, metrics.spacing.md)
         }
         .scrollClipDisabled()
         .edgeDissolve()
@@ -83,7 +81,8 @@ struct EventEditorView: View {
     }
 
     private func choice(
-        _ title: String, field: EventEditorSession.Field, selection: Binding<Int>,
+        _ title: String, field: EventEditorSession.Field, icon: String? = nil, indicator: String? = nil,
+        selection: Binding<Int>,
         values: [Int], label: @escaping (Int) -> String
     ) -> some View {
         let frame = menuFrames[field] ?? .zero
@@ -96,14 +95,17 @@ struct EventEditorView: View {
                 PopoverMenuContent(items: items), .belowControl(frame),
                 values.firstIndex(of: selection.wrappedValue) ?? 0)
         }
-        return HStack {
+        return HStack(spacing: metrics.spacing.md) {
+            if let icon { FormSymbol(name: icon) }
             Text(label(selection.wrappedValue))
             Spacer()
-            Image(systemName: "chevron.down")
-                .font(metrics.typography.disclosure)
-                .foregroundStyle(Theme.Colors.textSecondary)
-                .rotationEffect(.degrees(isOpen ? 180 : 0))
-                .animation(reduceMotion ? nil : Theme.MenuMotion.chevronAnimation, value: isOpen)
+            if let indicator {
+                FormSymbol(name: indicator)
+                    .foregroundStyle(Theme.Colors.textSecondary)
+                    .formFieldIndicator()
+            } else {
+                FormChevron(isOpen: isOpen)
+            }
         }
         .frame(maxWidth: .infinity)
         .padding(.horizontal, metrics.spacing.xl)
@@ -121,7 +123,7 @@ struct EventEditorView: View {
         } action: {
             menuFrames[field] = $0
         }
-        .formFieldChrome(focused: focusedField == field)
+        .formFieldChrome(focused: focusedField == field || isOpen)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(title)
         .accessibilityValue(label(selection.wrappedValue))

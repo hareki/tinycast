@@ -28,9 +28,15 @@ Upstream already follows Raycast closely, so the sizes and colors are mostly cha
   lets the facts under it scroll away below the footer. `DetailsText` is the text variant, and
   `InfoSection` draws the facts from the rows each feature builds. A copied picture file is shown at its
   own size, and one that ImageIO can't read, such as an SVG, the way Quick Look draws it.
-- **Left as upstream has it.** Dialogs and forms, the compact bar, though its height and text follow the
-  header's, the system font where Raycast has Inter, and two things Raycast leaves out: checkmarks in
-  menus and the link under a quicklink's name.
+- **Dialogs.** `DialogPanel.place(over:raisedBy:)` centers a dialog on the palette it belongs to. Without
+  an open palette, it stays in the middle of the screen, as upstream has it.
+- **Forms.** `FormControls.swift` holds the checkbox, the chevron, the icon slot, the error line, the ring
+  around a field, `FormColumn`, the margins of an editor's rows, and `FormOptions`, the checkboxes under
+  them. An extension form is one column with its titles on the left. One that asks for `columns` or a
+  `columnSpan` keeps upstream's grid.
+- **Left as upstream has it.** The compact bar, though its height and text follow the header's, the system
+  font where Raycast has Inter, and two things Raycast leaves out: checkmarks in menus and the link under
+  a quicklink's name.
 
 ## The motion
 
@@ -87,7 +93,8 @@ New files cannot conflict. In the files that can, keep upstream's code and put t
   `surfaceFrame`, the margin and the `stretch`), `PalettePanel.swift` (no longer `final`) and
   `MenuPanel.swift` (`anchorFrame(for:)`).
 - The look is mostly numbers in `DesignSystem/`, with a few lines each in `RootPaletteView.swift` and most
-  features' views. The larger edit is `ClipboardView.swift`.
+  features' views. The larger edits are `ClipboardView.swift`, `ExtensionFormView.swift`, the quicklink,
+  snippet and custom command editors, and `Windows/Dialog/`.
 
 Git cannot flag this one: a `.belowControl` rectangle has to be in window coordinates. Upstream's Actions
 menu for compact widgets, added after 0.23.0, builds one by hand from zero, so it needs

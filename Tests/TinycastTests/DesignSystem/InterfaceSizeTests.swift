@@ -223,11 +223,8 @@ extension DesignSystemSuite {
         @Test(arguments: InterfaceSize.allCases)
         func derivedTokensComposeTheirScaledParts(_ size: InterfaceSize) {
             let m = size.metrics
-            let dialogButtonReduction = ((Theme.Size.menuButton - Theme.Size.dialogButtonHeight) * size.scale)
-                .rounded()
             #expect(abs(m.size.compactHeight - (m.size.headerHeight + m.size.headerPadding * 2)) < 0.001)
             #expect(abs(m.size.menuRowHeight - (m.size.menuIcon + m.spacing.lg * 2)) < 0.001)
-            #expect(abs(m.size.dialogButtonHeight - (m.size.menuButton - dialogButtonReduction)) < 0.001)
         }
 
         // MARK: The enum

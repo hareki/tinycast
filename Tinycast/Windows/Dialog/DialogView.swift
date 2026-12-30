@@ -10,10 +10,11 @@ extension DialogTone {
         }
     }
 
-    var tileFill: Color {
+    var iconTint: IconTint {
         switch self {
-        case .neutral: return tint.opacity(0.12)
-        case .success, .danger: return tint.opacity(0.18)
+        case .neutral: return .gray
+        case .success: return .green
+        case .danger: return .red
         }
     }
 }
@@ -29,19 +30,19 @@ struct DialogView: View {
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: metrics.radius.panel, style: .continuous)
-        VStack(alignment: .leading, spacing: metrics.spacing.xxl) {
-            VStack(alignment: .leading, spacing: metrics.spacing.xxl) {
+        VStack(alignment: .leading, spacing: metrics.spacing.xl) {
+            VStack(alignment: .leading, spacing: metrics.spacing.xl) {
                 if let symbol = request.symbol {
                     DialogSymbol(name: symbol, tone: request.tone)
+                        .padding(.bottom, metrics.scaled(16) - metrics.spacing.xl)
                 }
 
-                VStack(alignment: .leading, spacing: metrics.spacing.sm) {
+                VStack(alignment: .leading, spacing: metrics.spacing.md) {
                     Text(request.title)
-                        .font(metrics.typography.panelTitle)
+                        .font(metrics.typography.rowTitle)
                     if let message = request.message {
                         Text(message)
-                            .font(metrics.typography.rowTitle)
-                            .foregroundStyle(Theme.Colors.textSecondary)
+                            .font(metrics.typography.sectionHeader)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
@@ -60,8 +61,7 @@ struct DialogView: View {
                 case nil: EmptyView()
                 }
             }
-            .padding(.horizontal, metrics.spacing.xs)
-            .padding(.top, metrics.spacing.xs)
+            .padding(metrics.spacing.sm)
             .frame(maxWidth: .infinity, alignment: .leading)
 
             actions
@@ -69,22 +69,20 @@ struct DialogView: View {
                     redirectFirstFocus(action)
                 }
         }
-        .padding(metrics.spacing.dialogInset)
+        .padding(metrics.scaled(16))
         .frame(width: width, alignment: .leading)
-        .background(Theme.Colors.panelScrim, in: shape)
         .background { Color.clear.glassEffect(.regular, in: shape) }
     }
 
     @ViewBuilder private var actions: some View {
-        if request.actions.count == 2 {
+        let stack = VStack(spacing: metrics.spacing.sm) { actionButtons(ranked, singleLine: false) }
+        if request.actions.count == 2, request.actions.allSatisfy({ $0.title.count <= 13 }) {
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: metrics.spacing.md) { actionButtons(singleLine: true) }
-                VStack(spacing: metrics.spacing.md) { actionButtons(singleLine: false) }
+                HStack(spacing: metrics.spacing.sm) { actionButtons(ranked.reversed(), singleLine: true) }
+                stack
             }
-        } else if request.actions.count > 2 {
-            VStack(spacing: metrics.spacing.md) { actionButtons }
         } else {
-            HStack(spacing: metrics.spacing.md) { actionButtons }
+            stack
         }
     }
 
@@ -95,15 +93,11 @@ struct DialogView: View {
         focusedAction = request.defaultIndex
     }
 
-    private var actionButtons: some View {
-        actionButtons(singleLine: false)
-    }
-
-    private func actionButtons(singleLine: Bool) -> some View {
-        ForEach(visualOrder, id: \.self) { index in
+    private func actionButtons(_ order: [Int], singleLine: Bool) -> some View {
+        ForEach(order, id: \.self) { index in
             DialogButton(
                 action: request.actions[index],
-                isDefault: index == request.defaultIndex,
+                isPrimary: index == request.primaryIndex,
                 shortcut: shortcut(for: index),
                 singleLine: singleLine,
                 onActivate: { onChoose(index) }
@@ -112,14 +106,14 @@ struct DialogView: View {
         }
     }
 
-    /// Cancel leads a horizontal pair; a vertical choice keeps the caller's semantic order.
-    private var visualOrder: [Int] {
-        guard request.actions.count < 3 else { return Array(request.actions.indices) }
-        return request.actions.indices.sorted { rank(of: $0) < rank(of: $1) }
+    /// From the top of a stack down, which is also from the right of a pair to its left.
+    private var ranked: [Int] {
+        request.actions.indices.sorted { (rank(of: $0), $0) < (rank(of: $1), $1) }
     }
 
     private func rank(of index: Int) -> Int {
-        request.actions[index].role == .cancel ? 0 : 1
+        if index == request.primaryIndex { return 0 }
+        return request.actions[index].role == .cancel ? 2 : 1
     }
 
     /// Only the keys the panel handles are advertised, so a tooltip can't drift.
@@ -137,26 +131,14 @@ struct DialogSymbol: View {
     let tone: DialogTone
 
     var body: some View {
-        SymbolImage(name: name, size: metrics.size.dialogSymbol, monochrome: true)
-            .foregroundStyle(symbolTint)
-            .frame(
-                width: metrics.size.dialogSymbolContainer,
-                height: metrics.size.dialogSymbolContainer
-            )
-            .background(
-                RoundedRectangle(cornerRadius: metrics.radius.dialogSymbol, style: .continuous)
-                    .fill(tone.tileFill))
-    }
-
-    /// Neutral glyphs need the same legibility as a key-cap symbol; semantic colours stay intact.
-    private var symbolTint: Color {
-        tone == .neutral ? Theme.Colors.textSecondary : tone.tint
+        IconTile(symbol: name, tint: tone.iconTint)
+            .frame(width: metrics.size.dialogSymbolContainer, height: metrics.size.dialogSymbolContainer)
     }
 }
 
 private struct DialogButton: View {
     let action: DialogAction
-    let isDefault: Bool
+    let isPrimary: Bool
     let shortcut: String
     var singleLine = false
     let onActivate: () -> Void
@@ -172,12 +154,8 @@ private struct DialogButton: View {
     }
 
     private var role: ModalActionButtonStyle.Role {
-        if isDefault, action.role == .standard { return .primary }
-        return switch action.role {
-        case .standard: .standard
-        case .destructive: .destructive
-        case .cancel: .cancel
-        }
+        if action.role == .destructive { return .destructive }
+        return isPrimary ? .standard : .cancel
     }
 }
 

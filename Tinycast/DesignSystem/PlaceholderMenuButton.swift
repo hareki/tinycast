@@ -1,27 +1,29 @@
 import SwiftUI
 
-/// A form field's placeholder menu, drawn like the forms' other menus so it reads as one.
+/// The one button of a text area's toolbar, which opens its placeholder menu.
 struct PlaceholderMenuButton: View {
     let isOpen: Bool
     @Binding var frame: CGRect
     let action: () -> Void
 
     @Environment(\.metrics) private var metrics
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var hovered = false
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: metrics.spacing.xs) {
-                Text("Insert Placeholder")
-                Image(systemName: "chevron.down")
-                    .font(metrics.typography.disclosure)
-                    .rotationEffect(.degrees(isOpen ? 180 : 0))
-                    .animation(reduceMotion ? nil : Theme.MenuMotion.chevronAnimation, value: isOpen)
-            }
-            .contentShape(.rect)
+            SymbolImage(name: "character.textbox", size: metrics.scaled(14))
+                .foregroundStyle(Theme.Colors.textTertiary)
+                .frame(width: metrics.scaled(32), height: metrics.scaled(32))
+                .background(
+                    hovered || isOpen ? Theme.Colors.rowHover : .clear,
+                    in: RoundedRectangle(cornerRadius: metrics.radius.barControl, style: .continuous)
+                )
+                .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .fixedSize()
+        .onHover { hovered = $0 }
+        .help("Insert Placeholder")
+        .accessibilityLabel("Insert Placeholder")
         .onGeometryChange(for: CGRect.self) {
             $0.frame(in: .global)
         } action: {
