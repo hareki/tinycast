@@ -29,15 +29,14 @@ struct FormRow<Content: View>: View {
     }
 
     var body: some View {
-        let labelWidth = (metrics.size.panelWidth * 0.16).rounded()
-        HStack(alignment: alignment, spacing: metrics.spacing.xxl) {
+        HStack(alignment: alignment, spacing: metrics.scaled(24)) {
             Text(title)
                 .font(metrics.typography.sectionHeader)
                 .foregroundStyle(Theme.Colors.textSecondary)
-                .frame(width: labelWidth, alignment: .trailing)
+                .frame(maxWidth: .infinity, alignment: .trailing)
                 .padding(.top, labelInset ?? (alignment == .top ? metrics.spacing.lg : 0))
-            content.frame(maxWidth: .infinity, alignment: .leading)
-            Color.clear.frame(width: labelWidth, height: 0)
+            content.frame(width: metrics.scaled(360), alignment: .leading)
+            Color.clear.frame(maxWidth: .infinity).frame(height: 0)
         }
     }
 }

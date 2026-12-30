@@ -3,18 +3,13 @@ import SwiftUI
 struct FormFieldChrome: ViewModifier {
     let focused: Bool
     @Environment(\.metrics) private var metrics
+    @Environment(\.isInvalidField) private var isInvalid
 
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: metrics.radius.formField, style: .continuous)
         content
             .background(Theme.Colors.cardFill, in: shape)
-            .overlay {
-                shape.strokeBorder(
-                    Theme.Colors.border,
-                    lineWidth: focused ? metrics.size.formFieldFocusStroke : Theme.Size.hairline
-                )
-                .allowsHitTesting(false)
-            }
+            .formRing(cornerRadius: metrics.radius.formField, focused: focused, isInvalid: isInvalid)
     }
 }
 

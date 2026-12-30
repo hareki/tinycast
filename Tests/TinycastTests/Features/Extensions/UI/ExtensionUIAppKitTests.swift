@@ -93,7 +93,7 @@ extension ExtensionsSuite.UI {
         }
 
         private static let columnCases: [(Int?, CGFloat, Int)] = [
-            (nil, 750, 2), (1, 750, 1), (4, 750, 4), (.max, 750, 4), (3, 420, 2), (3, 320, 1)
+            (nil, 750, 1), (1, 750, 1), (4, 750, 4), (.max, 750, 4), (3, 420, 2), (3, 320, 1)
         ]
 
         private static func textField(_ name: String, span: Int? = nil) -> ExtensionUI.Form.Field {

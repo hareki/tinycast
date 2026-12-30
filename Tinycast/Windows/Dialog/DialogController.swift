@@ -6,6 +6,7 @@ import SwiftUI
 final class DialogController: NSObject, NSWindowDelegate {
     private let settings: AppSettings
     private let onPresentationChanged: (Bool) -> Void
+    private let paletteFrame: () -> CGRect?
     private let orderPanel: (DialogPanel) -> Void
     private var panel: DialogPanel?
     private var accessory: DialogAccessory?
@@ -13,13 +14,12 @@ final class DialogController: NSObject, NSWindowDelegate {
 
     init(
         settings: AppSettings, onPresentationChanged: @escaping (Bool) -> Void,
-        orderPanel: @escaping (DialogPanel) -> Void = { panel in
-            panel.makeKeyAndOrderFront(nil)
-            panel.orderFrontRegardless()
-        }
+        paletteFrame: @escaping () -> CGRect? = { nil },
+        orderPanel: @escaping (DialogPanel) -> Void = { $0.presentRising() }
     ) {
         self.settings = settings
         self.onPresentationChanged = onPresentationChanged
+        self.paletteFrame = paletteFrame
         self.orderPanel = orderPanel
     }
 
@@ -227,7 +227,7 @@ final class DialogController: NSObject, NSWindowDelegate {
         }
         self.panel = panel
         accessory = request.accessory
-        panel.placeOnCursorScreen()
+        panel.place(over: paletteFrame(), raisedBy: metrics.scaled(22))
         orderPanel(panel)
         return id
     }
@@ -253,7 +253,7 @@ final class DialogController: NSObject, NSWindowDelegate {
 
     private func hostingView(_ view: some View, width: CGFloat, minHeight: CGFloat) -> NSView {
         let hosting = NSHostingView(
-            rootView: AnyView(view.environment(\.metrics, metrics).motionScope()))
+            rootView: AnyView(view.modifier(InterfaceMetricsScope(settings: settings)).motionScope()))
         // Measure at the fixed width first: the message wraps, so height follows width.
         hosting.setFrameSize(NSSize(width: width, height: minHeight))
         let fitted = hosting.fittingSize

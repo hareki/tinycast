@@ -23,12 +23,13 @@ struct SnippetArgumentFields: View {
         return VStack(alignment: .leading, spacing: metrics.spacing.sm) {
             if state.showsNames {
                 Text(argument.name)
-                    .font(metrics.typography.rowTrailing)
+                    .font(metrics.typography.sectionHeader)
                     .foregroundStyle(Theme.Colors.textSecondary)
             }
             if argument.options.isEmpty {
-                TextField("", text: $state.texts[index], prompt: Text(argument.name))
-                    .dialogTextField()
+                let prompt = Text(argument.name).foregroundStyle(Theme.Colors.textTertiary)
+                TextField("", text: $state.texts[index], prompt: prompt)
+                    .dialogTextField(focused: focus == index)
                     .focused($focus, equals: index)
             } else {
                 DialogOptionList(

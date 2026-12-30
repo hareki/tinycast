@@ -14,12 +14,13 @@ struct SnippetEditorView: View {
 
     var body: some View {
         ScrollView {
-            HStack(alignment: .top, spacing: metrics.spacing.xxl) {
+            HStack(alignment: .top, spacing: metrics.scaled(24)) {
                 templateEditor
                 properties
             }
             .padding(.horizontal, metrics.spacing.xxxl * 2)
-            .padding(.vertical, metrics.spacing.md)
+            .padding(.top, metrics.spacing.xs)
+            .padding(.bottom, metrics.spacing.md)
         }
         .scrollClipDisabled()
         .edgeDissolve()
@@ -51,28 +52,23 @@ struct SnippetEditorView: View {
     private var templateEditor: some View {
         VStack(alignment: .leading, spacing: metrics.spacing.md) {
             fieldTitle(String(localized: "Snippet"))
-            VStack(spacing: metrics.spacing.xs) {
+            VStack(spacing: 0) {
                 FormTextArea(
                     text: $editor.text, selection: $editor.selection, focused: focusBinding(.template),
-                    minimumHeight: metrics.size.panelHeight - metrics.size.textAreaUnit * 4
-                        - metrics.spacing.xl - metrics.spacing.md * 2 - metrics.spacing.xs
-                        - metrics.typography.textNSFont(.callout).boundingRectForFont.height,
+                    minimumHeight: metrics.scaled(232),
                     label: String(localized: "Snippet template"), moveFocus: editor.advanceFocus
                 )
                 .accessibilityHint("Enter the text Tinycast expands.")
                 HStack {
-                    placeholderMenu
                     Spacer()
+                    placeholderMenu
                 }
-                .padding(.horizontal, metrics.spacing.xl)
-                .font(metrics.typography.rowTrailing)
-                .foregroundStyle(Theme.Colors.textSecondary)
+                .padding(metrics.spacing.xs)
                 .zIndex(1)
             }
-            .padding(.bottom, metrics.spacing.md)
             .formFieldChrome(focused: focusedField == .template)
             Text("Use placeholders for the clipboard, current date, arguments and more.")
-                .font(metrics.typography.rowTrailing)
+                .font(metrics.typography.sectionHeader)
                 .foregroundStyle(Theme.Colors.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -80,7 +76,7 @@ struct SnippetEditorView: View {
     }
 
     private var placeholderMenuCorner: MenuPanelCorner {
-        .belowControl(placeholderMenuFrame, trailing: false)
+        .belowControl(placeholderMenuFrame)
     }
 
     private var placeholderMenu: some View {
@@ -113,7 +109,7 @@ struct SnippetEditorView: View {
     }
 
     private var properties: some View {
-        VStack(alignment: .leading, spacing: metrics.spacing.xxl) {
+        VStack(alignment: .leading, spacing: metrics.scaled(24)) {
             field(
                 String(localized: "Name"), placeholder: String(localized: "Snippet name"),
                 label: String(localized: "Snippet name"), text: $editor.name,
@@ -124,22 +120,18 @@ struct SnippetEditorView: View {
                 label: String(localized: "Snippet keyword"), text: $editor.keyword,
                 focus: .keyword, hint: String(localized: "Optional. Type this to expand the snippet.")
             )
-            option(
-                String(localized: "Enabled"),
-                detail: String(localized: "Disabled snippets cannot be expanded."),
-                value: $editor.isEnabled, focus: .enabled)
-            option(
-                String(localized: "Show confirmation"),
-                detail: String(localized: "Confirm on screen after this snippet is inserted."),
-                value: $editor.showsConfirmation, focus: .confirmation)
-            if let errorMessage = editor.errorMessage {
-                Text(errorMessage)
-                    .font(metrics.typography.rowTrailing)
-                    .foregroundStyle(.orange)
-                    .fixedSize(horizontal: false, vertical: true)
+            FormOptions(error: editor.errorMessage) {
+                option(
+                    String(localized: "Enabled"),
+                    detail: String(localized: "Disabled snippets cannot be expanded."),
+                    value: $editor.isEnabled, focus: .enabled)
+                option(
+                    String(localized: "Show confirmation"),
+                    detail: String(localized: "Confirm on screen after this snippet is inserted."),
+                    value: $editor.showsConfirmation, focus: .confirmation)
             }
         }
-        .toggleStyle(.checkbox)
+        .toggleStyle(.formCheckbox)
         .font(metrics.typography.rowTitle)
         .foregroundStyle(Theme.Colors.textPrimary)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -149,6 +141,7 @@ struct SnippetEditorView: View {
         Text(title)
             .font(metrics.typography.sectionHeader)
             .foregroundStyle(Theme.Colors.textSecondary)
+            .frame(minHeight: metrics.size.menuIcon, alignment: .top)
     }
 
     private func field(
@@ -182,8 +175,7 @@ struct SnippetEditorView: View {
             VStack(alignment: .leading, spacing: metrics.spacing.xxs) {
                 Text(title)
                 Text(detail)
-                    .font(metrics.typography.rowTrailing)
-                    .foregroundStyle(Theme.Colors.textSecondary)
+                    .foregroundStyle(Theme.Colors.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }

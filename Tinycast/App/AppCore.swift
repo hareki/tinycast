@@ -393,6 +393,10 @@ final class AppCore {
         onPresentationChanged: { [weak self] isPresenting in
             guard let self else { return }
             isShowingDialog = isPresenting
+        },
+        paletteFrame: { [weak self] in
+            guard let self, !paletteCoordinator.paletteIsCollapsed else { return nil }
+            return windowController.visibleFrame
         })
     private let healthTicker = HealthTicker()
     /// Resolved once by AppKit, so it is what this process shows until it relaunches.

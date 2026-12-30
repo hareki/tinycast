@@ -133,10 +133,7 @@ struct InterfaceMetrics: Equatable, Sendable {
         var dialogCompactWidth: CGFloat { scaledPoints(Theme.Size.dialogCompactWidth, scale) }
         var dialogWidth: CGFloat { scaledPoints(Theme.Size.dialogWidth, scale) }
         var dialogTextHeight: CGFloat { scaledPoints(Theme.Size.dialogTextHeight, scale) }
-        var dialogButtonHeight: CGFloat {
-            menuButton
-                - scaledPoints(Theme.Size.menuButton - Theme.Size.dialogButtonHeight, scale)
-        }
+        var dialogButtonHeight: CGFloat { scaledPoints(Theme.Size.dialogButtonHeight, scale) }
         var dialogSymbol: CGFloat { scaledPoints(Theme.Size.dialogSymbol, scale) }
         var dialogSymbolContainer: CGFloat {
             scaledPoints(Theme.Size.dialogSymbolContainer, scale)

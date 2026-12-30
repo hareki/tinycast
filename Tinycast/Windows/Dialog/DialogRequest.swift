@@ -33,6 +33,12 @@ struct DialogRequest {
     var cancelIndex: Int
     /// The caller reads the result back out of the state object it passed in.
     var accessory: DialogAccessory?
+
+    /// The button drawn as the main one: ↵'s or, where that is Cancel, the choice that commits to least.
+    var primaryIndex: Int {
+        guard actions[defaultIndex].role == .cancel else { return defaultIndex }
+        return actions.lastIndex { $0.role != .cancel } ?? defaultIndex
+    }
 }
 
 /// A dialog carries at most one control, so the cases are exclusive by construction.

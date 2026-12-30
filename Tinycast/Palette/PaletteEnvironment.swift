@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// A stored environment value would freeze at panel-build time; a body re-reads under Observation.
-private struct InterfaceMetricsScope: ViewModifier {
+struct InterfaceMetricsScope: ViewModifier {
     let settings: AppSettings
 
     func body(content: Content) -> some View {
