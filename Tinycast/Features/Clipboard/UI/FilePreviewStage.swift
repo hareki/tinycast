@@ -27,6 +27,7 @@ struct FilePreviewStage: View {
         let kind = ClipboardFileKind.of(path: path, isDirectory: probe?.isDirectory ?? false)
         switch probe {
         case .some(let probe) where !probe.exists: MissingFileStage()
+        case _ where kind == .image: ImagePreviewStage(url: url, source: .picture)
         case .some where kind.isPlayable: MediaPreviewPlayer(url: url, isAudio: kind == .audio)
         default:
             FileThumbnailStage(
@@ -49,19 +50,15 @@ struct FilePreviewStage: View {
 private struct MissingFileStage: View {
     @Environment(\.metrics) private var metrics
     var body: some View {
-        VStack(spacing: metrics.spacing.sm) {
-            Image(systemName: "doc.badge.exclamationmark")
-                .font(.system(.largeTitle))
-                .symbolRenderingMode(.hierarchical)
-            Text("File is no longer available")
-                .font(metrics.typography.rowTrailing)
+        EmptyResults(text: String(localized: "File is no longer available")) {
+            Image(systemName: "trash")
+                .font(.system(size: metrics.scaled(26)))
+                .symbolRenderingMode(.monochrome)
         }
-        .foregroundStyle(.tertiary)
-        .frame(maxWidth: .infinity)
     }
 }
 
-/// A still, framed exactly as the image preview is, so every preview kind is one shape.
+/// A document's first page or an icon, bare: unlike a picture, it brings its own outline.
 private struct FileThumbnailStage: View {
     @Environment(\.metrics) private var metrics
     let url: URL
@@ -76,11 +73,6 @@ private struct FileThumbnailStage: View {
                 Image(nsImage: image)
                     .resizable()
                     .scaledToFit()
-                    .clipShape(RoundedRectangle(cornerRadius: metrics.radius.card, style: .continuous))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: metrics.radius.card, style: .continuous)
-                            .strokeBorder(Theme.Colors.cardStroke, lineWidth: 1)
-                    )
             } else {
                 Image(systemName: glyph)
                     .font(.system(.largeTitle))
@@ -88,6 +80,8 @@ private struct FileThumbnailStage: View {
                     .foregroundStyle(.tertiary)
             }
         }
+        .padding(.top, metrics.spacing.xs)
+        .padding(.horizontal, metrics.spacing.xl)
         .task(id: url) {
             if let hit = FilePreviewThumbnail.cached(url, maxPixel: maxPixel) {
                 image = hit
@@ -121,7 +115,9 @@ private struct MediaPreviewPlayer: View {
             .background { if isAudio { AudioPoster(url: url) } }
             // A cap, not a height: a fixed one outgrows the pane and pushes the panel taller.
             .frame(maxHeight: metrics.size.clipboardMediaHeight)
-            .clipShape(RoundedRectangle(cornerRadius: metrics.radius.card, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: metrics.radius.formField, style: .continuous))
+            .padding(.top, metrics.spacing.xs)
+            .padding(.horizontal, metrics.scaled(16))
             .task(id: PlaybackKey(url: url, isVisible: palette.isVisible)) {
                 stop()
                 guard palette.isVisible else { return }

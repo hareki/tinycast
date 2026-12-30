@@ -135,21 +135,15 @@ private struct QuicklinkRow: View {
 }
 
 struct QuicklinkPreview: View {
-    @Environment(\.metrics) private var metrics
     let quicklink: Quicklink?
 
     var body: some View {
         if let quicklink {
-            VStack(alignment: .leading, spacing: 0) {
-                Spacer(minLength: 0)
+            DetailsPane(id: quicklink.id) {
                 SymbolImage(name: quicklink.symbol, size: Self.glyphSize)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, metrics.spacing.xl)
-                Spacer(minLength: 0)
+            } facts: {
                 QuicklinkInfoSection(quicklink: quicklink)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .padding(.horizontal, 12)
         } else {
             Color.clear
         }
@@ -161,16 +155,9 @@ struct QuicklinkPreview: View {
 
 /// The "Information" block; everything in it is already in memory, so nothing is gathered off-main.
 private struct QuicklinkInfoSection: View {
-    @Environment(\.metrics) private var metrics
     let quicklink: Quicklink
     @Environment(HotKeyManager.self) private var hotKeys
     @Environment(AppIndex.self) private var appIndex
-
-    private struct InfoRow: Identifiable {
-        let label: String
-        let value: String
-        var id: String { label }
-    }
 
     /// Relative day plus exact time; shared, `DateFormatter` being expensive to build.
     @MainActor private static let createdFormatter: DateFormatter = {
@@ -203,24 +190,6 @@ private struct QuicklinkInfoSection: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: metrics.spacing.sm) {
-            Text("Information")
-                .font(metrics.typography.sectionHeader)
-                .foregroundStyle(.secondary)
-            VStack(spacing: 0) {
-                let rows = self.rows
-                ForEach(rows) { row in
-                    if row.id != rows.first?.id { Divider() }
-                    HStack(spacing: metrics.spacing.sm) {
-                        Text(row.label).foregroundStyle(.secondary)
-                        Spacer(minLength: metrics.spacing.lg)
-                        Text(row.value).lineLimit(1).truncationMode(.middle)
-                    }
-                    .font(metrics.typography.keyCap)
-                    .padding(.vertical, metrics.spacing.xs)
-                }
-            }
-        }
-        .padding(.vertical, metrics.spacing.md)
+        InfoSection(rows: rows)
     }
 }

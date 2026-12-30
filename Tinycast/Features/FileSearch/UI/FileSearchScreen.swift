@@ -84,9 +84,7 @@ struct FileSearchScreen: PaletteScreen {
                     onDropped: { core.paletteCoordinator.dragLanded() }
                 )
                 .frame(width: metrics.size.clipboardListWidth)
-                Rectangle()
-                    .fill(Theme.Colors.separator)
-                    .frame(width: Theme.Size.hairline)
+                PaneDivider()
                 FileSearchPreview(result: selected)
             }
         }

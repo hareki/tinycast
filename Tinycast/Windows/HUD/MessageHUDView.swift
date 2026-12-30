@@ -55,7 +55,7 @@ struct MessageHUDView: View {
             mark
                 .accessibilityHidden(true)
             Text(message)
-                .font(metrics.typography.bar)
+                .font(metrics.typography.rowTitle)
                 .foregroundStyle(Color.primary)
                 .lineLimit(1)
             if let action {
@@ -68,7 +68,7 @@ struct MessageHUDView: View {
             }
         }
         .padding(.horizontal, metrics.spacing.xl)
-        .padding(.vertical, metrics.spacing.lg)
+        .frame(height: metrics.scaled(52))
         .frame(maxWidth: metrics.size.hudMaxWidth, alignment: .leading)
         .fixedSize()
         .background { glow }

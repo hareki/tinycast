@@ -74,6 +74,23 @@ extension ClipboardSuite {
             #expect(FileManager.default.fileExists(atPath: pngCopy.url.path))
         }
 
+        @Test(arguments: [
+            ("logo.svg", #"<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"/>"#),
+            ("damaged.png", "not an image")
+        ])
+        func aPictureImageIOCannotReadStillGetsAPreview(_ name: String, _ contents: String) async throws {
+            let file = scratch.url.appending(path: name)
+            try Data(contents.utf8).write(to: file)
+            #expect(await ImageThumbnail.loadAsync(file, maxPixel: 900) == nil)
+            #expect(await ThumbnailSource.picture.loadAsync(file, maxPixel: 900) != nil)
+        }
+
+        @Test func aReadablePictureKeepsItsOwnSize() async throws {
+            let file = try writeImage("own-size.png", color: .systemRed, in: scratch.url)
+            let picture = try #require(await ThumbnailSource.picture.loadAsync(file, maxPixel: 900))
+            #expect(picture.size == CGSize(width: 600, height: 400))
+        }
+
         @Test func timingOutAStuckHelperReleasesTheQueue() async throws {
             let stuck = try writeImage("a.png", color: .systemRed, in: scratch.url)
             let next = try writeImage("b.png", color: .systemBlue, in: scratch.url)

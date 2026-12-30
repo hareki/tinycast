@@ -24,6 +24,10 @@ Upstream already follows Raycast closely, so the sizes and colors are mostly cha
 - **Text levels.** `PaletteText` in `DesignSystem/RaycastDetails.swift` sets primary, secondary and
   tertiary to white at 100, 60 and 40 percent, as the system's are dimmer. SwiftUI's
   `Text.foregroundStyle(.secondary)` ignores that, so the same file replaces it for the whole module.
+- **Previews.** `DetailsPane` in `RaycastDetails.swift` gives every preview the same 216-point height and
+  lets the facts under it scroll away below the footer. `DetailsText` is the text variant, and
+  `InfoSection` draws the facts from the rows each feature builds. A copied picture file is shown at its
+  own size, and one that ImageIO can't read, such as an SVG, the way Quick Look draws it.
 - **Left as upstream has it.** Dialogs and forms, the compact bar, though its height and text follow the
   header's, the system font where Raycast has Inter, and two things Raycast leaves out: checkmarks in
   menus and the link under a quicklink's name.
@@ -82,8 +86,8 @@ New files cannot conflict. In the files that can, keep upstream's code and put t
 - The motion touches `PaletteWindowController.swift` (`SpotlightPalettePanel`, `isPresented`,
   `surfaceFrame`, the margin and the `stretch`), `PalettePanel.swift` (no longer `final`) and
   `MenuPanel.swift` (`anchorFrame(for:)`).
-- The look is mostly numbers in `DesignSystem/`, with a few lines each in `RootPaletteView.swift` and some
-  features' lists.
+- The look is mostly numbers in `DesignSystem/`, with a few lines each in `RootPaletteView.swift` and most
+  features' views. The larger edit is `ClipboardView.swift`.
 
 Git cannot flag this one: a `.belowControl` rectangle has to be in window coordinates. Upstream's Actions
 menu for compact widgets, added after 0.23.0, builds one by hand from zero, so it needs

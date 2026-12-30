@@ -126,7 +126,7 @@ private struct WidgetCard: View {
     private var kind: LauncherWidget { slot.kind }
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: metrics.radius.row, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: metrics.radius.emojiCell, style: .continuous)
         let count = widgets.pageCount(kind)
         HStack(spacing: metrics.spacing.xs) {
             content
@@ -138,18 +138,15 @@ private struct WidgetCard: View {
                 }
             }
         }
-        .font(metrics.typography.rowTrailing)
+        .font(metrics.typography.sectionHeader)
         .lineLimit(1)
         .padding(.horizontal, metrics.spacing.lg)
         .padding(.vertical, metrics.spacing.sm)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(
-            selected ? Theme.Colors.selection : hover ? Theme.Colors.controlSurface : Theme.Colors.emojiCell,
+            Theme.Colors.selection.opacity(selected ? 1 : hover ? 0.7 : 0.3),
             in: shape
         )
-        .overlay {
-            shape.strokeBorder(selected ? Theme.Colors.emojiHoverBorder : .clear).allowsHitTesting(false)
-        }
         .armedHover($hover)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(kind.title)

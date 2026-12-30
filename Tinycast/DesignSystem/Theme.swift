@@ -623,6 +623,9 @@ enum Theme {
         static let findCurrent = adaptive(
             dark: NSColor.systemYellow.withAlphaComponent(0.9),
             light: NSColor.systemYellow.withAlphaComponent(0.95))
+        /// The words of a search, marked in the clipboard's rows.
+        static let searchHighlight = adaptive(
+            dark: rgb(0x56C2FF).withAlphaComponent(0.4), light: rgb(0x138AF2).withAlphaComponent(0.4))
         /// Black on the solid mark in both appearances, as a highlighter's ink stays readable.
         static let findCurrentInk = adaptive(
             dark: .srgbInk(0, alpha: 1), light: .srgbInk(0, alpha: 1))
@@ -632,9 +635,9 @@ enum Theme {
         /// Selection fill, shared by every list so they look identical.
         static let selection = ramp(dark: 0.10, light: 0.09)
         static let rowHover = ramp(dark: 0.05, light: 0.045)
-        static let emojiCell = ramp(dark: 0.045, light: 0.04)
-        static let emojiHoverBorder = ramp(dark: 0.42, light: 0.34)
-        static let emojiSelectionBorder = ramp(dark: 0.92, light: 0.72)
+        static let emojiCell = ramp(dark: 0.05, light: 0.05)
+        static let emojiHoverBorder = ramp(dark: 0.40, light: 0.40)
+        static let emojiSelectionBorder = ramp(dark: 0.80, light: 0.80)
         static let emojiInnerBorder = adaptive(
             dark: .srgbInk(0, alpha: 0.72), light: .srgbInk(1, alpha: 0.72))
         static let menuHover = ramp(dark: 0.10, light: 0.09)
@@ -680,8 +683,8 @@ enum Theme {
             dark: .srgbInk(0, alpha: 0.25), light: .srgbInk(0, alpha: 0.25))
         static let roomCardDot = ramp(dark: 0.25, light: 0.25)
         static let searchFlash = Color.accentColor.opacity(0.35)
-        static let checkerLight = Color(nsColor: .srgbInk(1, alpha: 0.22))
-        static let checkerDark = Color(nsColor: .srgbInk(0, alpha: 0.22))
+        static let checkerLight = Color(nsColor: .srgbInk(1, alpha: 1))
+        static let checkerDark = Color(nsColor: .srgbInk(0.8, alpha: 1))
         static let brand = Color(red: 0.525, green: 0.231, blue: 1.0)
         static let brandHighlight = Color(red: 0.87, green: 0.79, blue: 1)
         static let brandCanvas = adaptive(

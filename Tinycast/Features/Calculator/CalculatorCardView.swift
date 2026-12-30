@@ -49,14 +49,19 @@ struct CalculatorCard: View {
                     LeadCardColumn(
                         text: CalcSyntax.highlighted(result.expression),
                         badge: result.sourceBadge)
-                    Image(systemName: "arrow.right")
-                        .font(.title3.weight(.semibold))
-                        .foregroundStyle(.tertiary)
+                    VStack(spacing: 0) {
+                        rule
+                        Image(systemName: "arrow.right")
+                            .font(.system(size: metrics.scaled(13), weight: .medium))
+                            .foregroundStyle(selected ? .primary : .secondary)
+                            .frame(maxHeight: .infinity)
+                        rule
+                    }
+                    .frame(width: metrics.scaled(24))
                     LeadCardColumn(
                         text: CalcSyntax.highlighted(display), badge: result.targetBadge,
                         weight: .semibold)
                 }
-                .fixedSize(horizontal: false, vertical: true)
             case .error(let message):
                 HStack(spacing: metrics.spacing.md) {
                     Image(systemName: "exclamationmark.triangle")
@@ -70,11 +75,17 @@ struct CalculatorCard: View {
             }
         }
         .padding(.horizontal, metrics.spacing.xl)
-        .padding(.vertical, metrics.spacing.xxxl)
+        .frame(height: metrics.scaled(124))
         .overlay(alignment: .bottomTrailing) {
             if result.isCurrency { RatesFreshness() }
         }
         .leadCard(selected: selected)
+    }
+
+    private var rule: some View {
+        Rectangle()
+            .fill(Theme.Colors.separator.opacity(selected ? 1 : 0.5))
+            .frame(width: Theme.Size.hairline)
     }
 }
 

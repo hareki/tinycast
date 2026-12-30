@@ -1,15 +1,8 @@
 import SwiftUI
 
 struct CustomCommandPreview: View {
-    @Environment(\.metrics) private var metrics
     @Environment(HotKeyManager.self) private var hotKeys
     let command: CustomCommand?
-
-    private struct InfoRow: Identifiable {
-        let label: String
-        let value: String
-        var id: String { label }
-    }
 
     private func information(for command: CustomCommand) -> [InfoRow] {
         var rows = [
@@ -42,39 +35,11 @@ struct CustomCommandPreview: View {
 
     var body: some View {
         if let command {
-            VStack(alignment: .leading, spacing: 0) {
-                ScrollView {
-                    Text(command.command)
-                        .font(metrics.typography.rowTitle.monospaced())
-                        .textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .topLeading)
-                        .padding(metrics.spacing.xl)
-                }
-                .id(command.id)
-                .edgeDissolve()
-                .thinScrollbar()
-                VStack(alignment: .leading, spacing: metrics.spacing.sm) {
-                    Text("Information")
-                        .font(metrics.typography.sectionHeader)
-                        .foregroundStyle(Theme.Colors.textSecondary)
-                    VStack(spacing: 0) {
-                        let rows = information(for: command)
-                        ForEach(rows) { row in
-                            if row.id != rows.first?.id { Divider() }
-                            HStack(spacing: metrics.spacing.sm) {
-                                Text(row.label).foregroundStyle(Theme.Colors.textSecondary)
-                                Spacer(minLength: metrics.spacing.lg)
-                                Text(row.value).lineLimit(1).truncationMode(.middle)
-                            }
-                            .font(metrics.typography.keyCap)
-                            .padding(.vertical, metrics.spacing.xs)
-                        }
-                    }
-                }
-                .padding(.horizontal, metrics.spacing.xl)
-                .padding(.vertical, metrics.spacing.md)
+            DetailsPane(id: command.id) {
+                DetailsText(text: command.command).id(command.id)
+            } facts: {
+                InfoSection(rows: information(for: command))
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             Color.clear
         }

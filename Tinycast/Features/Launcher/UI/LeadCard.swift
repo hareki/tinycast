@@ -8,7 +8,6 @@ private struct LeadCardChrome: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .background(shape.fill(Theme.Colors.cardFill))
             .background(shape.fill(fill))
             .armedHover($hovered)
     }
@@ -20,7 +19,7 @@ private struct LeadCardChrome: ViewModifier {
     private var fill: Color {
         if selected { return Theme.Colors.selection }
         if hovered { return Theme.Colors.rowHover }
-        return .clear
+        return Theme.Colors.selection.opacity(0.3)
     }
 }
 
@@ -35,12 +34,12 @@ struct LeadCardColumn: View {
     @Environment(\.metrics) private var metrics
     let text: AttributedString
     let badge: String?
-    var weight: Font.Weight = .medium
+    var weight: Font.Weight = .semibold
 
     var body: some View {
         VStack(spacing: metrics.spacing.md) {
             Text(text)
-                .font(metrics.typography.calcResult.weight(weight))
+                .font(.system(size: metrics.scaled(24), weight: weight))
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
             if let badge { LeadCardBadge(text: badge) }
@@ -56,12 +55,11 @@ private struct LeadCardBadge: View {
 
     var body: some View {
         Text(text)
-            .font(metrics.typography.keyCap)
+            .font(metrics.typography.sectionHeader)
             .lineLimit(1)
             .minimumScaleFactor(0.6)
-            .foregroundStyle(.secondary)
-            .padding(.horizontal, metrics.spacing.sm)
-            .padding(.vertical, metrics.spacing.xxs)
+            .padding(.horizontal, metrics.spacing.md)
+            .frame(height: metrics.scaled(20))
             .background(
                 RoundedRectangle(cornerRadius: metrics.radius.keyCap, style: .continuous)
                     .fill(Theme.Colors.controlSurface)
