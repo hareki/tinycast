@@ -54,6 +54,23 @@ Upstream already follows Raycast closely, so the sizes and colors are mostly cha
 - **Shadow.** The panel is `.titled`, because AppKit gives only titled windows the shadow Spotlight has.
   Its hidden title bar lies in the margin.
 
+## The pinch
+
+Pinching with thumb and three fingers opens the palette and spreading them closes it, in step with the
+fingers, as Spotlight does for Apps. That gesture stays on in System Settings, and the palette takes its
+events before macOS does. With the palette closed, a spread still shows the desktop, and the pinch after
+that brings the windows back.
+
+- **The events.** `PalettePinch` reads them from private fields. `PalettePinchTap` holds them back until
+  they show a direction, then keeps or hands on all of them, because macOS gets stuck on half a gesture.
+- **The numbers.** `PalettePinchSession` has Spotlight's travel, its give past both ends and how little is
+  enough to finish: a quarter of the way in or a fifth of the way out. `SpotlightPalettePanel` has the
+  looks in between (`hold(at:)`) and the spring once the fingers let go. They come from the code of
+  Spotlight in macOS 27.3.1. Recorded under the same pinches, the two differed by at most 0.001 in scale
+  and 0.01 in opacity wherever the fingers paused.
+- **The keyboard.** A palette on its way in is in front but not key, so typing stays where it was until
+  the fingers let go.
+
 ## Building and installing it
 
 ```sh
@@ -95,6 +112,8 @@ New files cannot conflict. In the files that can, keep upstream's code and put t
 - The look is mostly numbers in `DesignSystem/`, with a few lines each in `RootPaletteView.swift` and most
   features' views. The larger edits are `ClipboardView.swift`, `ExtensionFormView.swift`, the quicklink,
   snippet and custom command editors, and `Windows/Dialog/`.
+- The pinch adds a few lines to `AppCore.swift`, `PaletteCoordinator.swift` and
+  `PaletteWindowController.swift`.
 
 Git cannot flag this one: a `.belowControl` rectangle has to be in window coordinates. Upstream's Actions
 menu for compact widgets, added after 0.23.0, builds one by hand from zero, so it needs

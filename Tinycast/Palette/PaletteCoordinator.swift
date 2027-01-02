@@ -151,6 +151,24 @@ final class PaletteCoordinator {
         windowController.popToRootNow()
     }
 
+    /// Held by a pinch: in front from the start, but without the keyboard.
+    func openPalette(heldAt shown: CGFloat) {
+        windowController.hold(at: shown)
+        showPalette(mode: .launcher, restoreAnyMode: true)
+    }
+
+    /// Not once something else closed it under the fingers.
+    func holdPalette(at shown: CGFloat) {
+        guard isVisible else { return }
+        windowController.hold(at: shown)
+    }
+
+    func releasePalette(open: Bool) {
+        guard isVisible else { return }
+        guard open else { return hidePalette() }
+        windowController.settle()
+    }
+
     var paletteIsCollapsed: Bool {
         settings.compactMode
             && !palette.forceExpanded

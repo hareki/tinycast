@@ -98,6 +98,15 @@ final class PaletteWindowController: NSObject, NSWindowDelegate {
         }
     }
 
+    /// Called before `show` as well, which then leaves the keyboard alone.
+    func hold(at shown: CGFloat) {
+        ensurePanel().hold(at: shown)
+    }
+
+    func settle() {
+        panel?.settle()
+    }
+
     // Isolated so teardown may touch the main-actor monitor; the block is already weak.
     isolated deinit {
         if let keyDownMonitor { NSEvent.removeMonitor(keyDownMonitor) }
