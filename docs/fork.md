@@ -54,6 +54,19 @@ Upstream already follows Raycast closely, so the sizes and colors are mostly cha
 - **Shadow.** The panel is `.titled`, because AppKit gives only titled windows the shadow Spotlight has.
   Its hidden title bar lies in the margin.
 
+## The Spotlight key
+
+The Spotlight key (F4 without fn) opens the palette, or closes it from any of its screens. The launcher's
+own shortcut goes back to the launcher from another screen first, and still works beside it.
+
+- **Why a tap.** macOS binds the key, whose code is 177, to a shortcut that System Settings does not list
+  and that answers before any app's. `SpotlightKeyTap` deletes the press before macOS gets it. Without
+  Tinycast running, the key opens Spotlight again.
+- **Its own thread.** All typing waits for a tap that can delete key presses, so this one stays off the main
+  thread, as upstream's `CommandEscapeTap` does.
+- **Password fields.** While one has focus, macOS hides key presses from every tap, so the key opens
+  Spotlight there.
+
 ## The pinch
 
 Pinching with thumb and three fingers opens the palette and spreading them closes it, in step with the
@@ -112,8 +125,8 @@ New files cannot conflict. In the files that can, keep upstream's code and put t
 - The look is mostly numbers in `DesignSystem/`, with a few lines each in `RootPaletteView.swift` and most
   features' views. The larger edits are `ClipboardView.swift`, `ExtensionFormView.swift`, the quicklink,
   snippet and custom command editors, and `Windows/Dialog/`.
-- The pinch adds a few lines to `AppCore.swift`, `PaletteCoordinator.swift` and
-  `PaletteWindowController.swift`.
+- The Spotlight key adds a few lines to `AppCore.swift` and `PaletteCoordinator.swift`.
+- The pinch adds a few lines to those two and to `PaletteWindowController.swift`.
 
 Git cannot flag this one: a `.belowControl` rectangle has to be in window coordinates. Upstream's Actions
 menu for compact widgets, added after 0.23.0, builds one by hand from zero, so it needs

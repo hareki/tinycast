@@ -151,6 +151,9 @@ final class AppCore {
         windowController: windowController)
     @ObservationIgnored private lazy var palettePinchTap = PalettePinchTap(
         coordinator: paletteCoordinator)
+    @ObservationIgnored private lazy var spotlightKeyTap = SpotlightKeyTap { [weak self] in
+        self?.paletteCoordinator.togglePaletteOnAnyScreen()
+    }
     /// Its own window and lifecycle: neither coordinator shows or closes the other's surface.
     @ObservationIgnored private(set) lazy var settingsCoordinator = SettingsCoordinator(core: self)
     @ObservationIgnored private(set) lazy var onboardingCoordinator = OnboardingCoordinator(
@@ -504,6 +507,8 @@ final class AppCore {
 
             palettePinchTap.install()
             healthTicker.subscribe(palettePinchTap)
+            spotlightKeyTap.install()
+            healthTicker.subscribe(spotlightKeyTap)
 
             hotKeys.onTogglePalette = { [weak self] in self?.paletteCoordinator.togglePalette() }
             hotKeys.onDictationPressed = { [weak self] in self?.dictationCoordinator.pressed() }

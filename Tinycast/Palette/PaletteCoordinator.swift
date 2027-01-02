@@ -74,6 +74,15 @@ final class PaletteCoordinator {
         }
     }
 
+    /// Closes from wherever it is, where the launcher's shortcut first goes back to the launcher.
+    func togglePaletteOnAnyScreen() {
+        if isVisible {
+            hidePalette()
+        } else {
+            showPalette(mode: .launcher, restoreAnyMode: true)
+        }
+    }
+
     /// A carried query always opens: it is new input, not the second press that would close.
     func togglePalette(mode: PaletteMode, seeding query: String? = nil) {
         if isShowing(mode), query == nil {
